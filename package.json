@@ -1,0 +1,14 @@
+{
+  "name": "vinilia-specs",
+  "private": true,
+  "description": "Vinilia specifications (OpenSpec)",
+  "scripts": {
+    "validate": "openspec validate --all --no-interactive"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.2.0"
+  },
+  "engines": {
+    "node": ">=22.20.0"
+  }
+}

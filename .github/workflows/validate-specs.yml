@@ -1,0 +1,22 @@
+name: Validate specs
+on:
+  pull_request:
+  push:
+    branches: [main]
+env:
+  OPENSPEC_TELEMETRY: "0"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install pinned OpenSpec (package.json / package-lock.json)
+        run: npm ci
+      - name: Validate OpenSpec specs and changes
+        run: npx --no-install openspec validate --all --no-interactive
+      - name: Overview must exist
+        run: test -s openspec/business/overview.md
