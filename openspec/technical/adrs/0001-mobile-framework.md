@@ -1,7 +1,7 @@
 # ADR-0001: Mobile platform and framework
 
 - **Status**: Accepted
-- **Date**: 2026-12-04 (proposed and accepted the same day)
+- **Date**: 2026-12-04 (proposed and accepted the same day; minimum iOS version confirmed the same day)
 
 ## Context
 Vinilia is a mobile application (`openspec/business/overview.md`). The first change (`add-vinyl-collection-core`) needs: account screens (sign-up, sign-in, recovery, account management), collection list and detail screens, forms with client-side validation, taking a cover photo with the camera or picking it from the photo library, universal links for email confirmation and password recovery, and secure storage of the session on the device. There is no existing mobile code.
@@ -32,7 +32,7 @@ The first proposal recommended React Native with Expo to cover iOS and Android f
 **Option C – native iOS first (Swift + SwiftUI, built with Xcode)**, decided by the user on 2026-12-04. Rationale: the first release targets iPhone users only; native development gives the best quality with first-party APIs and matches the team's tooling preference. The app is developed in the `vinilia-ios` repository.
 
 Constraints that follow from this decision:
-- **Minimum deployment target: iOS 26 (proposed, pending user confirmation).** As of December 2026, iOS 27 is current and iOS 26 still receives security updates; both support the same devices (iPhone 11 / A13 and later), so targeting iOS 26 excludes no additional devices while avoiding older OS versions without security updates.
+- **Minimum deployment target: iOS 26 (confirmed by the user on 2026-12-04).** As of December 2026, iOS 27 is current and iOS 26 still receives security updates; both support the same devices (iPhone 11 / A13 and later), so targeting iOS 26 excludes no additional devices while avoiding older OS versions without security updates.
 - iPhone only in the first release (iPad layout is not required).
 - Session tokens are stored in the Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
 - The API client is generated from the `vinilia-api` OpenAPI document.
@@ -40,4 +40,4 @@ Constraints that follow from this decision:
 ## Consequences
 - Positive: best iOS experience; no cross-platform framework lock-in; fewer dependencies.
 - Negative: no Android app in the first release; Android will require its own native app (future `vinilia-android` repository) and a new ADR when it is scheduled.
-- Follow-up: keep every business rule enforced by the API (never only in the app) so that future clients behave the same; set up the `apple-app-site-association` file on the product domain for universal links; confirm the iOS 26 minimum with the user.
+- Follow-up: keep every business rule enforced by the API (never only in the app) so that future clients behave the same; set up the `apple-app-site-association` file on the product domain for universal links.

@@ -32,6 +32,13 @@ When attaching an upload, the `media` module SHALL verify that the object exists
 - **WHEN** the uploaded image has 60 megapixels
 - **THEN** the response is 422 with `coverPhotoUploadId`/`PHOTO_TOO_LARGE` and the record is not saved
 
+### Requirement: Original uploads are not kept
+The `media` module SHALL store only the processed `thumb` and `display` versions of a photo and SHALL delete the uploaded original as soon as they are written (user decision, ADR-0006); no full-resolution original is retained anywhere.
+
+#### Scenario: Original removed after processing
+- **WHEN** a record is saved with a valid upload and the derivatives are written
+- **THEN** the object under `uploads/{accountId}/{uploadId}` no longer exists and only `thumb.jpg` and `display.jpg` remain for that photo
+
 ### Requirement: Orphaned photo objects cleanup
 If the record transaction fails after derivatives were written, the `media` module SHALL delete them; a daily reconciliation job SHALL delete photo objects without a photo row older than 24 hours; and a bucket lifecycle rule SHALL delete pending uploads after 24 hours.
 

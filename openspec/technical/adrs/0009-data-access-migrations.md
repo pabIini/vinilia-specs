@@ -1,7 +1,7 @@
 # ADR-0009: Data access and database migrations for the Spring Boot backend
 
-- **Status**: Proposed
-- **Date**: 2026-12-04
+- **Status**: Accepted
+- **Date**: 2026-12-04 (proposed and accepted the same day)
 
 ## Context
 `vinilia-api` is a Java 25 + Spring Boot 4.2 modular monolith (ADR-0002, ADR-0003) on PostgreSQL (ADR-0004), with one schema per module and no cross-schema foreign keys, so that modules can later become separate services. It needs a data access approach and a versioned schema migration tool. Queries are mostly simple CRUD by owner, plus a keyset-paginated, collation-sorted list, a normalized duplicate lookup and a few counter updates (lockout).
@@ -32,7 +32,7 @@
 - Cons: more verbose; database agnosticism is not needed (PostgreSQL only).
 
 ## Decision
-Recommended: **Spring Data JPA (Hibernate) + Flyway**:
+**Spring Data JPA (Hibernate) + Flyway**, accepted by the user on 2026-12-04 (rationale: the most familiar Spring stack for CRUD-heavy modules, with plain SQL migrations that can move with each module):
 - JPA repositories for CRUD; native SQL (or the JPA Criteria API) for the collation-sorted keyset list, the normalized duplicate lookup and the atomic lockout counter update.
 - `@Version` for optimistic concurrency on records.
 - Flyway with one migration location and one schema per module (`db/migration/accounts`, `db/migration/collection`, `db/migration/media`), SQL migrations only, run at application start in dev and as a separate deployment step in staging and production.

@@ -31,7 +31,7 @@ Versions verified on 2026-12-04: Java 25 is the current LTS release (GA Septembe
 - Spring Security for authentication (`Argon2PasswordEncoder`, JWT resource server).
 - springdoc-openapi to generate the OpenAPI 3.1 document from the code.
 - Build with Gradle or Maven (decided in the first backend story); container image built with Spring Boot buildpacks or a Dockerfile on a Java 25 base image.
-- Data access and migrations: see ADR-0009 (Proposed).
+- Data access and migrations: Spring Data JPA (Hibernate) + Flyway (ADR-0009, Accepted).
 
 ## Consequences
 - Positive: a mature, long-supported stack; modules map directly to future Spring Boot services; outbox and module checks are provided by the framework.

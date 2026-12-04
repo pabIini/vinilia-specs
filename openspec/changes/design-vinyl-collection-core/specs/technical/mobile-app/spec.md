@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Supported platforms
-The first client SHALL be a native iPhone app, `vinilia-ios`, written in Swift with SwiftUI and built with Xcode (ADR-0001), with a minimum deployment target of iOS 26 (pending user confirmation). Android is out of scope for this release and will be a separate native app later; the app MUST NOT implement any business rule that the API does not also enforce, so future clients behave the same.
+The first client SHALL be a native iPhone app, `vinilia-ios`, written in Swift with SwiftUI and built with Xcode (ADR-0001), with a minimum deployment target of iOS 26 (confirmed). Android is out of scope for this release and will be a separate native app later; the app MUST NOT implement any business rule that the API does not also enforce, so future clients behave the same.
 
 #### Scenario: Supported device
 - **WHEN** the app is installed on an iPhone 11 or later running iOS 26 or iOS 27

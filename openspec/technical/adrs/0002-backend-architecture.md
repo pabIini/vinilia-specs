@@ -1,12 +1,12 @@
 # ADR-0002: Backend architecture and API style
 
-- **Status**: Proposed
-- **Date**: 2026-12-04 (revised 2026-12-04 after the user's backend stack decision)
+- **Status**: Accepted
+- **Date**: 2026-12-04 (revised after the user's backend stack decision and accepted the same day)
 
 ## Context
 The mobile app needs a backend that stores accounts and private collections, enforces the business rules and sends emails. Several business rules are specific and security sensitive (`openspec/changes/add-vinyl-collection-core/specs/business/user-accounts/spec.md`): lockout after exactly 5 consecutive failed attempts for 15 minutes, a generic sign-in error, password must not equal the email, recovery message valid for a limited time and a single use, the same response whether or not an account exists for recovery, email change confirmed on the new address with a notification to the old one, and account deletion erasing the whole collection. Collection rules include a private per-user collection, a duplicate warning (artist + title + catalog number) and a sorted list with a total count.
 
-The user decided to build the backend "services" with Java + Spring Boot (ADR-0003). This ADR keeps the recommendation of a modular monolith **built so that each module can later be split into its own Spring Boot service**; whether the user meant separate services from day one is pending confirmation.
+The user decided to build the backend "services" with Java + Spring Boot (ADR-0003). This ADR keeps the recommendation of a modular monolith **built so that each module can later be split into its own Spring Boot service**; the user then explicitly chose a single Spring Boot service (see Decision).
 
 ## Decision drivers
 - Exact control over the business rules above (especially lockout and enumeration-safe responses).
@@ -31,14 +31,14 @@ The user decided to build the backend "services" with Java + Spring Boot (ADR-00
 - Cons: extra complexity with no current need.
 
 ## Decision
-Recommended: **Option B – a modular monolith `vinilia-api` (one Spring Boot application) exposing a versioned REST/JSON API (`/v1`) described by OpenAPI 3.1**, with modules `accounts`, `collection` and `media` built to be split later:
+**Option B – a modular monolith `vinilia-api` (one Spring Boot application) exposing a versioned REST/JSON API (`/v1`) described by OpenAPI 3.1**, with modules `accounts`, `collection` and `media` built to be split later:
 - Each module owns its own database schema; **no foreign keys or joins across module schemas**; other modules reference its entities only by id.
 - Modules call each other only through a published module API (Java interfaces in the module's API package) and communicate state changes through domain events (for example `AccountDeleted`, `RecordDeleted`), persisted transactionally (outbox, ADR-0003).
 - Module boundaries are verified by automated architecture tests in CI.
-- Each module has its own configuration prefix, Flyway migration location (if ADR-0009 is accepted) and test suite, so it can be moved to its own repository and Spring Boot application.
+- Each module has its own configuration prefix, Flyway migration location (ADR-0009) and test suite, so it can be moved to its own repository and Spring Boot application.
 - The API path layout (`/v1/auth`, `/v1/me`, `/v1/records`, `/v1/photo-uploads`) maps one-to-one to modules, so a future split can be routed at the load balancer without client changes.
 
-**Pending confirmation with the user**: whether "generate services with Java + Spring Boot" means separate deployable services from day one (Option C) or is satisfied by splittable modules (Option B).
+**User decision (2026-12-04)**: the user explicitly chose **one Spring Boot service** (this modular monolith) rather than separate services from day one (Option C), keeping the modules splittable later as described above. Rationale: lower cost and operational load during the pilot, with a documented path to separate services when scale or team structure requires it.
 
 ## Consequences
 - Positive: business rules explicit and testable in one place; one deployable to operate during the pilot; a documented, low-cost path to separate services.

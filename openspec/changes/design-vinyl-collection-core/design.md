@@ -3,16 +3,16 @@
 ## Context
 Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change is still under review (PR #1); this design follows its current text.
 
-Revision of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Java + Spring Boot (ADR-0003), PostgreSQL on Single-AZ RDS for the pilot (ADR-0004) and AWS `mx-central-1` hosting for users mainly in Mexico/Latin America (ADR-0007).
+Revisions of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Java + Spring Boot (ADR-0003), PostgreSQL on Single-AZ RDS for the pilot (ADR-0004) and AWS `mx-central-1` hosting for users mainly in Mexico/Latin America (ADR-0007).
 
 ## Architecture overview
-- **`vinilia-ios`**: native iPhone app in Swift + SwiftUI (ADR-0001), minimum iOS 26 (pending confirmation). Android is deferred to a later phase (future `vinilia-android`).
-- **`vinilia-api`**: Java 25 + Spring Boot 4.2 modular monolith exposing REST `/v1` (ADR-0002, ADR-0003), with modules built to be split into separate Spring Boot services later:
+- **`vinilia-ios`**: native iPhone app in Swift + SwiftUI (ADR-0001), minimum iOS 26 (confirmed). Android is deferred to a later phase (future `vinilia-android`).
+- **`vinilia-api`**: a single Spring Boot service (user decision), Java 25 + Spring Boot 4.2 modular monolith exposing REST `/v1` (ADR-0002, ADR-0003), with modules built to be split into separate Spring Boot services later:
   - `accounts`: identity, sessions, one-time tokens, lockout (ADR-0005).
   - `collection`: records, duplicate detection, list/detail, grading scale reference.
   - `media`: upload slots, image validation and derivatives, private delivery (ADR-0006).
   - shared platform: event publication registry / outbox (emails, object deletion, cross-module clean-up), errors, security, observability.
-- **PostgreSQL** on RDS Single-AZ (ADR-0004), one schema per module and no cross-schema foreign keys; data access and migrations proposed in ADR-0009 (Spring Data JPA + Flyway).
+- **PostgreSQL** on RDS Single-AZ (ADR-0004), one schema per module and no cross-schema foreign keys; data access and migrations with Spring Data JPA + Flyway (ADR-0009, accepted).
 - **S3** private bucket (ADR-0006), **SES** (ADR-0008), all in **AWS `mx-central-1`** on ECS Fargate, Terraform in `vinilia-infra` (ADR-0007).
 - **Error and crash reporting**: proposed Sentry (ADR-0010), with CloudWatch for logs, metrics and alarms.
 
@@ -115,17 +115,14 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 12. Writes require connectivity in the first release (no offline editing).
 13. **Needs business confirmation**: UI and email languages (Spanish for Mexico is likely given the target market; the app is localization-ready).
 14. Security events are kept for 1 year (pseudonymous after account deletion); application logs for 30 days.
-15. Photos: one cover per record, max 10 MB upload, JPEG or PNG, stored as 256 px and 1024 px JPEG derivatives; originals are not kept.
+15. Photos: one cover per record, max 10 MB upload, JPEG or PNG, stored as 256 px and 1024 px JPEG derivatives; originals are not kept (confirmed by the user).
 16. iPhone only (no iPad layout) in the first release.
 
 ## Open technical questions
-1. **Pending user confirmation**: modular monolith with splittable modules (ADR-0002, recommended) versus separate Spring Boot services from day one.
-2. **Pending user confirmation**: minimum iOS version 26 (ADR-0001).
-3. Data access and migrations (ADR-0009, Proposed) and error/crash reporting (ADR-0010, Proposed).
-4. Product domain name for the API, emails and universal links.
-5. Gradle or Maven for `vinilia-api` (decided in the first backend story).
-6. Whether to keep the original full-resolution photo.
-7. Whether MFA will be needed (would favor revisiting ADR-0005).
+1. Error and crash reporting (ADR-0010, Proposed; the user is evaluating cost, free options and privacy).
+2. Product domain name for the API, emails and universal links.
+3. Gradle or Maven for `vinilia-api` (undecided).
+4. Whether MFA will be needed (would favor revisiting ADR-0005).
 
 ## Risks
 - **In-house authentication**: security-sensitive code owned by the team. Mitigation: Spring Security primitives, ADR-0005 constraints, dedicated tests and an external security review before launch.
