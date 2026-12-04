@@ -4,12 +4,12 @@
 The business change `add-vinyl-collection-core` defines Vinilia's first release: user accounts, a private personal collection, record details and condition grading of disc and cover. This change defines how it is built: the services, their interfaces, data ownership, non-functional requirements and the technology choices (ADRs), so that development stories can be generated once it is approved.
 
 ## What Changes
-- New technical capability `mobile-app`: the iOS/Android app (`vinilia-mobile`).
+- New technical capability `mobile-app`: the native iPhone app (`vinilia-ios`, Swift + SwiftUI); Android is deferred.
 - New technical capability `api-platform`: cross-cutting rules of the backend (`vinilia-api`): REST contract, errors, authentication of requests, security, observability, performance, availability, outbox and testing.
 - New technical capability `api-accounts`: sign-up, email confirmation, sign-in with lockout, sessions, password recovery, account details and deletion.
 - New technical capability `api-collection`: records, owner-scoped access, duplicate detection, list/detail/update/delete and the grading scale reference.
 - New technical capability `api-media`: cover photo upload, processing, private delivery and erasure.
-- ADRs 0001-0008 (status `Proposed`) in `openspec/technical/adrs/`.
+- ADRs 0001-0010 in `openspec/technical/adrs/`: 0001, 0003, 0004 and 0007 accepted by the user; the rest proposed.
 - Diagrams in `openspec/technical/diagrams/`.
 - Services registered in `openspec/technical/services.md`.
 
@@ -20,7 +20,7 @@ The business change `add-vinyl-collection-core` defines Vinilia's first release:
 Every business requirement of `add-vinyl-collection-core` is covered; the full matrix is in `design.md`. Uncovered business requirements: **none**.
 
 ## Impact
-- New repositories (to be created with `scaffold-repo` when the first story needs them): `vinilia-mobile`, `vinilia-api`, `vinilia-infra`.
+- New repositories (to be created with `scaffold-repo` when the first story needs them): `vinilia-ios`, `vinilia-api`, `vinilia-infra` (and later `vinilia-android`).
 - No existing systems are affected.
 
 ## Out of scope

@@ -145,13 +145,13 @@ The API SHALL expose `GET /v1/me`, `PATCH /v1/me` (display name), `PUT /v1/me/pa
 - **THEN** the response is 409 `EMAIL_ALREADY_REGISTERED` and the email is unchanged
 
 ### Requirement: Account deletion
-The API SHALL expose `DELETE /v1/me` requiring `currentPassword` in the body. In one database transaction it SHALL delete the account, its sessions, tokens, records and photo metadata (foreign keys with cascade), and enqueue in the outbox the deletion of every object under the account's storage prefix. It SHALL respond 204. Photo objects MUST be deleted within 24 hours and backups expire as stated in the platform spec.
+The API SHALL expose `DELETE /v1/me` requiring `currentPassword`. In one transaction it SHALL delete the account, its sessions and tokens and publish an `AccountDeleted` event, then respond 204. Handling the event, `collection` deletes the account's records and `media` its photo rows and objects. Records MUST be deleted within 15 minutes and photo objects within 24 hours; the data is unreachable from the moment the account is deleted.
 
 #### Scenario: Deletion confirmed
 - **GIVEN** an account with 120 records and 80 photos
 - **WHEN** `DELETE /v1/me` is called with the correct current password
-- **THEN** the response is 204, the 120 records are gone, signing in with the old credentials returns `INVALID_CREDENTIALS`
-- **AND** all 80 photos' objects are deleted from storage within 24 hours
+- **THEN** the response is 204 and signing in with the old credentials returns `INVALID_CREDENTIALS`
+- **AND** the 120 records are deleted within 15 minutes and all 80 photos' objects within 24 hours
 
 #### Scenario: Wrong password on deletion
 - **WHEN** the current password is wrong

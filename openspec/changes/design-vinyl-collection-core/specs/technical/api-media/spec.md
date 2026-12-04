@@ -8,14 +8,14 @@ Photo objects SHALL live in a private bucket (ADR-0006): pending uploads under `
 - **THEN** all derivatives of that account's photos, and only those, are returned
 
 ### Requirement: Photo data ownership
-The `media` module SHALL own `media.photo_uploads` (account, object key, content type, status `PENDING` | `CONSUMED`, expiry) and `media.photos` (account, record with `ON DELETE CASCADE`, kind `COVER`, derivative keys, dimensions), with at most one `COVER` photo per record enforced by a partial unique index.
+The `media` module SHALL own `media.photo_uploads` (account, object key, content type, status `PENDING` | `CONSUMED`, expiry) and `media.photos` (account, record id without a cross-schema foreign key, kind `COVER`, derivative keys, dimensions), with at most one `COVER` photo per record enforced by a partial unique index.
 
 #### Scenario: Second cover photo prevented
 - **WHEN** a second `COVER` photo would be stored for the same record
 - **THEN** the database rejects it and the previous cover must be replaced instead
 
 ### Requirement: Upload slot operation
-The API SHALL expose `POST /v1/photo-uploads` accepting `contentType` (`image/jpeg`, `image/png` or `image/heic`) and `contentLength` (at most 10 MB), and returning 201 with `uploadId`, a presigned `PUT` URL with the required headers, and `expiresAt` (15 minutes). The presigned URL MUST bind the content type and length. Each account may hold at most 20 pending uploads.
+The API SHALL expose `POST /v1/photo-uploads` accepting `contentType` (`image/jpeg` or `image/png`; the iOS app converts HEIC to JPEG) and `contentLength` (at most 10 MB), and returning 201 with `uploadId`, a presigned `PUT` URL with the required headers, and `expiresAt` (15 minutes). The presigned URL MUST bind the content type and length. Each account may hold at most 20 pending uploads.
 
 #### Scenario: Slot issued
 - **WHEN** a confirmed user requests a slot for a 2 MB JPEG
@@ -41,7 +41,7 @@ If the record transaction fails after derivatives were written, the `media` modu
 - **THEN** the uploaded object is deleted and the upload id can no longer be attached
 
 ### Requirement: Attaching a photo to a record
-When a record is created with `coverPhotoUploadId` or updated with `coverPhotoAction` = `SET`, the `media` module SHALL, within the record save, verify that the upload belongs to the account, is `PENDING` and unexpired, process the image, create the `media.photos` row and mark the upload `CONSUMED`. When a cover photo is replaced or removed, its row is deleted in the same transaction and its objects through the outbox.
+When a record is created with `coverPhotoUploadId` or updated with `coverPhotoAction` = `SET`, the `media` module SHALL, called synchronously through its module API within the record save, verify that the upload belongs to the account, is `PENDING` and unexpired, process the image, create the `media.photos` row and mark the upload `CONSUMED`. When a cover photo is replaced or removed, its row is deleted in the same transaction and its objects through the outbox.
 
 #### Scenario: Record saved with a photo
 - **WHEN** a record is created with a valid, uploaded `coverPhotoUploadId`
@@ -76,7 +76,11 @@ The API SHALL return photo URLs only inside owner-scoped list and detail respons
 - **THEN** storage denies access and the app refreshes the record or list to obtain a new URL
 
 ### Requirement: Erasing an account's photos
-On account deletion the `media` module SHALL, through the outbox, delete every object under `users/{accountId}/` and `uploads/{accountId}/`, completing within 24 hours.
+When handling an `AccountDeleted` event the `media` module SHALL delete the account's photo rows and every object under `users/{accountId}/` and `uploads/{accountId}/`, completing within 24 hours; when handling a `RecordDeleted` event it SHALL delete that record's photos.
+
+#### Scenario: Record deleted
+- **WHEN** a `RecordDeleted` event for a record with a cover photo is handled
+- **THEN** the photo row is deleted and its objects are removed
 
 #### Scenario: Account erased
 - **GIVEN** a deleted account that had 80 photos

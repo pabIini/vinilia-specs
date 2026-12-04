@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Record table ownership
-The `collection` module SHALL own the table `collection.records`, keyed by UUID, with `account_id` referencing `accounts.accounts` with `ON DELETE CASCADE`, plus `created_at`, `updated_at` and an integer `version` for optimistic concurrency. All enumerations and ranges MUST be enforced both by request validation and by database check constraints.
+The `collection` module SHALL own the table `collection.records`, keyed by UUID, with `account_id` (the owner's id, without a foreign key to the `accounts` schema, ADR-0002), plus `created_at`, `updated_at` and an integer `version` for optimistic concurrency. All enumerations and ranges MUST be enforced both by request validation and by database check constraints.
 
 #### Scenario: Constraint bypass
 - **WHEN** a row with `disc_count` = 25 is written directly to the database
@@ -117,7 +117,11 @@ The API SHALL expose `PUT /v1/records/{id}` with header `If-Match: <version>`, r
 - **THEN** the response is 412 `VERSION_CONFLICT` and the record is unchanged
 
 ### Requirement: Delete record operation
-The API SHALL expose `DELETE /v1/records/{id}`, which permanently deletes the record and its photo metadata in one transaction, enqueues deletion of its photo objects in the outbox and responds 204. Deletion is not recoverable.
+The API SHALL expose `DELETE /v1/records/{id}`, which permanently deletes the record, publishes a `RecordDeleted` event in the same transaction (the `media` module then deletes its photos) and responds 204. Deletion is not recoverable.
+
+#### Scenario: Account deleted
+- **WHEN** an `AccountDeleted` event is handled
+- **THEN** every record of that account is deleted and the handler is idempotent if the event is delivered twice
 
 #### Scenario: Record removed
 - **GIVEN** an account with 50 records

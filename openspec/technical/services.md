@@ -2,6 +2,7 @@
 
 | Service | Responsibility | Repository | Status |
 |---------|----------------|------------|--------|
-| vinilia-mobile | iOS and Android app (React Native + Expo): account screens, collection list/detail, record form, cover photo capture and upload. Specs: `mobile-app`. ADR-0001 | `vinilia-mobile` (to be created) | Planned (design proposed) |
-| vinilia-api | Backend modular monolith (TypeScript/NestJS, REST `/v1`): modules `accounts`, `collection`, `media` and the outbox worker; owns the PostgreSQL database and the photo bucket. Specs: `api-platform`, `api-accounts`, `api-collection`, `api-media`. ADR-0002 to ADR-0006, ADR-0008 | `vinilia-api` (to be created) | Planned (design proposed) |
-| vinilia-infra | Infrastructure as code (Terraform) for AWS: network, ECS, RDS, S3, SES, secrets, monitoring, per environment. ADR-0007 | `vinilia-infra` (to be created) | Planned (design proposed) |
+| vinilia-ios | Native iPhone app (Swift + SwiftUI, Xcode, iOS 26+ pending confirmation): account screens, collection list/detail, record form, cover photo capture and upload. Specs: `mobile-app`. ADR-0001 | `vinilia-ios` (to be created) | Planned (ADR-0001 accepted) |
+| vinilia-api | Backend modular monolith (Java 25 + Spring Boot 4.2, REST `/v1`): modules `accounts`, `collection`, `media` (each built to be extracted into its own Spring Boot service later) and the event publication registry/outbox; owns the PostgreSQL database and the photo bucket. Specs: `api-platform`, `api-accounts`, `api-collection`, `api-media`. ADR-0002 to ADR-0006, ADR-0008 to ADR-0010 | `vinilia-api` (to be created) | Planned (ADR-0003, ADR-0004 accepted; ADR-0002 pending) |
+| vinilia-infra | Infrastructure as code (Terraform) for AWS `mx-central-1`: network, ECS Fargate, RDS (Single-AZ pilot), S3, SES, Secrets Manager, CloudWatch, per environment. ADR-0007 | `vinilia-infra` (to be created) | Planned (ADR-0007 accepted) |
+| vinilia-android | Native Android app consuming the same `/v1` API | `vinilia-android` (future) | Deferred to a later phase |

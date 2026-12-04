@@ -6,7 +6,7 @@
 ```mermaid
 sequenceDiagram
     actor U as Collector
-    participant App as vinilia-mobile
+    participant App as vinilia-ios
     participant API as vinilia-api (accounts)
     participant DB as PostgreSQL
 
@@ -23,7 +23,7 @@ sequenceDiagram
         alt password correct
             API->>DB: reset consecutive_failures, create session
             API-->>App: 200 access + refresh tokens, emailConfirmed
-            App->>App: store refresh token in Keychain/Keystore
+            App->>App: store refresh token in Keychain
             alt emailConfirmed
                 App-->>U: collection
             else

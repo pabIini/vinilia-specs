@@ -1,7 +1,7 @@
 # ADR-0006: Cover photo storage and delivery
 
 - **Status**: Proposed
-- **Date**: 2026-12-04
+- **Date**: 2026-12-04 (revised 2026-12-04 for the native iOS app, the Java backend and the `mx-central-1` region)
 
 ## Context
 `vinyl-record-data` allows one optional cover photo per record, taken with the camera or picked from the gallery, which can be added, replaced or removed; `vinyl-collection` shows the photo in the list (or a generic image) and in the detail. Collections are private, so photos must be private too. Multiple photos per record is an open business question.
@@ -26,9 +26,9 @@
 - Cons: a two-step upload protocol; signed URLs change over time, so the app must cache by photo id rather than by URL.
 
 ## Decision
-Recommended: **Option C**. The app downscales the image (longest edge at most 2048 px, JPEG) before upload; the API issues a presigned `PUT` to a private `uploads/` prefix (10 MB limit, 15-minute validity); when the record is saved with the upload id, the API validates the content (magic bytes, decodable, dimension limits), strips metadata, re-encodes and writes `thumb` (256 px) and `display` (1024 px) JPEG derivatives under `users/{accountId}/photos/{photoId}/`, and deletes the original upload. Reads return presigned `GET` URLs valid for 1 hour. Abandoned uploads are deleted by a lifecycle rule after 24 hours. Photo metadata lives in a `media.photos` table linked to the record with a `kind` (`cover`), so several photos per record can be added later without changing the storage layout.
+Recommended: **Option C**, with an S3 bucket in `mx-central-1` (ADR-0007; Amazon S3 is available in that region). The iOS app downscales the image with ImageIO (longest edge at most 2048 px), re-encodes it as JPEG without metadata and uploads it; the API issues a presigned `PUT` to a private `uploads/` prefix (JPEG or PNG only, 10 MB limit, 15-minute validity). When the record is saved with the upload id, the API (Java, ImageIO with the TwelveMonkeys plugins) validates the content (magic bytes, decodable, dimension limits), applies EXIF orientation, drops all metadata by re-encoding, writes `thumb` (256 px) and `display` (1024 px) JPEG derivatives under `users/{accountId}/photos/{photoId}/`, and deletes the original upload. Reads return presigned `GET` URLs valid for 1 hour. Abandoned uploads are deleted by a lifecycle rule after 24 hours. Photo metadata lives in a `media.photos` table that references the record by id (no cross-module foreign key, ADR-0002) with a `kind` (`cover`), so several photos per record can be added later without changing the storage layout.
 
 ## Consequences
 - Positive: private by default; low API bandwidth; fast list thumbnails; simple erasure by prefix.
-- Negative: synchronous re-encoding adds latency to saving a record with a new photo (target in the media spec); signed URL caching must be handled in the app (`expo-image` with a cache key equal to photo id + variant).
+- Negative: synchronous re-encoding adds latency to saving a record with a new photo (target in the media spec); signed URL caching must be handled in the app (image cache keyed by photo id + variant, not by URL); HEIC is not accepted by the server, so the app must always convert to JPEG.
 - Follow-up: a CDN in front of the bucket (CloudFront signed URLs) if traffic grows; consider asynchronous processing if photo volume or size increases.

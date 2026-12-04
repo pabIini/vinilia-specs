@@ -6,10 +6,10 @@
 ```mermaid
 sequenceDiagram
     actor U as Collector
-    participant App as vinilia-mobile
+    participant App as vinilia-ios
     participant API as vinilia-api (accounts)
     participant DB as PostgreSQL
-    participant W as Outbox worker
+    participant W as Event publication (outbox)
     participant SES as SES
 
     U->>App: name, email, password
@@ -22,10 +22,10 @@ sequenceDiagram
         API-->>App: 409 EMAIL_ALREADY_REGISTERED
         App-->>U: email in use, offer recovery
     else valid
-        API->>DB: tx: insert account (pending), confirmation token hash, outbox email
+        API->>DB: tx: insert account (pending), confirmation token hash, email event
         API-->>App: 201 account (emailConfirmed=false) + session
         App-->>U: "Check your email" reminder with resend
-        W->>DB: poll outbox
+        W->>DB: read pending event publication
         W->>SES: send confirmation email (link with token)
         SES-->>U: email
     end
@@ -48,5 +48,5 @@ sequenceDiagram
 ```
 
 ## Notes
-- If the app is not installed on the device where the link is opened, a minimal web page submits the token.
-- Email sending never blocks or fails the sign-up response (outbox with retries).
+- If the app is not installed on the device where the link is opened (for example on a computer), a minimal web page submits the token.
+- Email sending never blocks or fails the sign-up response (event publication registry with retries; SES API in `mx-central-1`).

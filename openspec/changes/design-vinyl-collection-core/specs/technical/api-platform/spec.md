@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Versioned REST API contract
-The `vinilia-api` service SHALL expose a JSON-over-HTTPS REST API under the path prefix `/v1`, described by an OpenAPI 3.1 document that is generated from the code, versioned in the `vinilia-api` repository and used to generate the mobile client types (ADR-0002, ADR-0003). Changes within `/v1` MUST be additive only; breaking changes require a new version prefix.
+The `vinilia-api` service SHALL expose a JSON-over-HTTPS REST API under the path prefix `/v1`, described by an OpenAPI 3.1 document that is generated from the code, versioned in the `vinilia-api` repository and used to generate the iOS client (ADR-0001, ADR-0002, ADR-0003); the API MUST stay client-agnostic so an Android client can be added later. Changes within `/v1` MUST be additive only; breaking changes require a new version prefix.
 
 #### Scenario: Contract published
 - **WHEN** a change to the API is merged
@@ -76,7 +76,7 @@ The API SHALL answer, under the expected load of 50 requests per second, with a 
 - **THEN** the response is returned within 300 ms at the 95th percentile, including the total count
 
 ### Requirement: Availability, backup and recovery
-The production service SHALL target 99.5% monthly availability of the API; the database SHALL have automated daily backups with point-in-time recovery (recovery point objective of at most 15 minutes, recovery time objective of at most 4 hours), with backups retained for 35 days and then deleted; and a restore drill SHALL be performed before the first public release.
+The production service SHALL target 99.5% monthly availability of the API (at risk while the database is Single-AZ, ADR-0004); the database SHALL have automated daily backups with point-in-time recovery (recovery point objective of at most 15 minutes, recovery time objective of at most 4 hours), with backups retained for 35 days and then deleted; and a restore drill SHALL be performed before the first public release.
 
 #### Scenario: Database restore
 - **WHEN** the production database is lost
@@ -88,7 +88,7 @@ The production service SHALL target 99.5% monthly availability of the API; the d
 - **THEN** no backup containing that account's data remains
 
 ### Requirement: Transactional outbox for side effects
-Side effects that must not run inside the request (sending emails, deleting photo objects) SHALL be written to an outbox table in the same database transaction as the state change and processed by a worker with at-least-once delivery, exponential backoff retries (at most 10 attempts) and idempotent handlers.
+Side effects that must not run inside the request (sending emails, deleting photo objects, cross-module clean-up) SHALL be recorded as events in the same database transaction as the state change (Spring Modulith event publication registry, ADR-0003) and processed asynchronously with at-least-once delivery, exponential backoff retries (at most 10 attempts) and idempotent handlers.
 
 #### Scenario: Email provider temporarily unavailable
 - **GIVEN** a confirmation email is queued in the outbox
@@ -105,3 +105,28 @@ The `vinilia-api` service SHALL have unit tests for domain rules, integration te
 #### Scenario: Cross-account access test
 - **WHEN** the authorization suite runs
 - **THEN** for every operation that takes a record or upload id, a request made by account B for a resource of account A returns 404 and the resource is unchanged
+
+### Requirement: Module boundaries ready for service extraction
+The `accounts`, `collection` and `media` modules of `vinilia-api` SHALL each own a separate database schema with no foreign keys, joins or entity relations across schemas, SHALL call each other only through published module APIs, and SHALL propagate state changes through domain events (ADR-0002), so that any module can be extracted into its own Spring Boot service without changing the public API.
+
+#### Scenario: Boundary violation
+- **WHEN** code in `collection` imports an internal class of `accounts` or a migration adds a foreign key to another module's schema
+- **THEN** the architecture tests in CI fail
+
+#### Scenario: Cross-module clean-up by event
+- **WHEN** a record is deleted
+- **THEN** a `RecordDeleted` event is published and the `media` module deletes that record's photos when handling it
+
+### Requirement: Data hosting and privacy compliance
+All personal data (accounts, records, photos, emails sent) SHALL be stored and processed in AWS `mx-central-1` (ADR-0007), and the service SHALL support the obligations of Mexico's LFPDPPP: a privacy notice accepted at sign-up, ARCO rights served through account details, deletion and a support channel, and disclosure of processors outside Mexico (ADR-0010). An EU deployment with GDPR compliance is future work.
+
+#### Scenario: Data location
+- **WHEN** the production infrastructure is inspected
+- **THEN** the database, bucket, email sending and secrets are in `mx-central-1`
+
+### Requirement: Error reporting
+The API and the iOS app SHALL report unhandled exceptions and crashes to the error reporting service chosen in ADR-0010, with personal data scrubbed (no emails, tokens, `Authorization` headers, presigned URLs or IP addresses).
+
+#### Scenario: Unhandled exception reported
+- **WHEN** an endpoint throws an unhandled exception
+- **THEN** an issue with the stack trace and request id is reported and contains no email address or token
