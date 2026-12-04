@@ -1,0 +1,84 @@
+## ADDED Requirements
+
+### Requirement: Object storage layout
+Photo objects SHALL live in a private bucket (ADR-0006): pending uploads under `uploads/{accountId}/{uploadId}` and derivatives under `users/{accountId}/photos/{photoId}/thumb.jpg` and `display.jpg`. The per-photo key layout MUST allow several photos per record to be added later without migrating existing objects.
+
+#### Scenario: Per-account prefix
+- **WHEN** the objects under `users/{accountId}/` are listed
+- **THEN** all derivatives of that account's photos, and only those, are returned
+
+### Requirement: Photo data ownership
+The `media` module SHALL own `media.photo_uploads` (account, object key, content type, status `PENDING` | `CONSUMED`, expiry) and `media.photos` (account, record with `ON DELETE CASCADE`, kind `COVER`, derivative keys, dimensions), with at most one `COVER` photo per record enforced by a partial unique index.
+
+#### Scenario: Second cover photo prevented
+- **WHEN** a second `COVER` photo would be stored for the same record
+- **THEN** the database rejects it and the previous cover must be replaced instead
+
+### Requirement: Upload slot operation
+The API SHALL expose `POST /v1/photo-uploads` accepting `contentType` (`image/jpeg`, `image/png` or `image/heic`) and `contentLength` (at most 10 MB), and returning 201 with `uploadId`, a presigned `PUT` URL with the required headers, and `expiresAt` (15 minutes). The presigned URL MUST bind the content type and length. Each account may hold at most 20 pending uploads.
+
+#### Scenario: Slot issued
+- **WHEN** a confirmed user requests a slot for a 2 MB JPEG
+- **THEN** the response is 201 with an `uploadId` and an upload URL valid for 15 minutes
+
+#### Scenario: File too large
+- **WHEN** `contentLength` is 12 MB
+- **THEN** the response is 422 with `contentLength`/`TOO_LARGE`
+
+### Requirement: Image validation and processing
+When attaching an upload, the `media` module SHALL verify that the object exists and is at most 10 MB, decode it (rejecting non-images and images over 40 megapixels), apply EXIF orientation, strip all metadata and write a 256 px `thumb` and a 1024 px `display` JPEG (longest edge, no upscaling).
+
+#### Scenario: Oversized image
+- **WHEN** the uploaded image has 60 megapixels
+- **THEN** the response is 422 with `coverPhotoUploadId`/`PHOTO_TOO_LARGE` and the record is not saved
+
+### Requirement: Orphaned photo objects cleanup
+If the record transaction fails after derivatives were written, the `media` module SHALL delete them; a daily reconciliation job SHALL delete photo objects without a photo row older than 24 hours; and a bucket lifecycle rule SHALL delete pending uploads after 24 hours.
+
+#### Scenario: Abandoned upload
+- **GIVEN** an upload slot was used but no record was ever saved with it
+- **WHEN** 24 hours pass
+- **THEN** the uploaded object is deleted and the upload id can no longer be attached
+
+### Requirement: Attaching a photo to a record
+When a record is created with `coverPhotoUploadId` or updated with `coverPhotoAction` = `SET`, the `media` module SHALL, within the record save, verify that the upload belongs to the account, is `PENDING` and unexpired, process the image, create the `media.photos` row and mark the upload `CONSUMED`. When a cover photo is replaced or removed, its row is deleted in the same transaction and its objects through the outbox.
+
+#### Scenario: Record saved with a photo
+- **WHEN** a record is created with a valid, uploaded `coverPhotoUploadId`
+- **THEN** the response contains the cover `thumbUrl` and `displayUrl` and the stored images contain no EXIF metadata
+
+#### Scenario: Photo replaced
+- **GIVEN** a record with cover photo P1
+- **WHEN** it is updated with `coverPhotoAction` = `SET` and a new upload
+- **THEN** the response shows the new photo, P1 is no longer returned and P1's objects are deleted through the outbox
+
+#### Scenario: Photo removed
+- **WHEN** a record is updated with `coverPhotoAction` = `REMOVE`
+- **THEN** the record has `coverPhoto` = null and the old objects are deleted through the outbox
+
+#### Scenario: Invalid upload reference
+- **WHEN** the upload id is unknown, expired, already consumed or belongs to another account
+- **THEN** the response is 422 with `coverPhotoUploadId`/`PHOTO_UPLOAD_INVALID` and the record is not saved
+
+#### Scenario: Not an image
+- **WHEN** the uploaded object cannot be decoded as an image
+- **THEN** the response is 422 with `coverPhotoUploadId`/`PHOTO_NOT_AN_IMAGE` and the record is not saved
+
+### Requirement: Private photo delivery
+The API SHALL return photo URLs only inside owner-scoped list and detail responses, as presigned `GET` URLs valid for 1 hour, together with a stable `photoId` that clients use as the image cache key. The bucket MUST block all public access.
+
+#### Scenario: Direct bucket access
+- **WHEN** someone requests a photo object without a valid signature
+- **THEN** storage denies access
+
+#### Scenario: Expired URL
+- **WHEN** the app uses a photo URL more than 1 hour after it was issued
+- **THEN** storage denies access and the app refreshes the record or list to obtain a new URL
+
+### Requirement: Erasing an account's photos
+On account deletion the `media` module SHALL, through the outbox, delete every object under `users/{accountId}/` and `uploads/{accountId}/`, completing within 24 hours.
+
+#### Scenario: Account erased
+- **GIVEN** a deleted account that had 80 photos
+- **WHEN** 24 hours have passed
+- **THEN** no object remains under its prefixes
