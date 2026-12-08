@@ -38,11 +38,15 @@ Every API operation except sign-up, sign-in, token refresh, email confirmation, 
 - **AND** account operations (`/v1/me`, resend confirmation, sign-out) remain available
 
 ### Requirement: Transport and platform security
-The API SHALL be reachable only over HTTPS (TLS 1.2 or later, HSTS enabled); secrets and signing keys SHALL be stored in the cloud secret manager (ADR-0007), never in code or images; the database and the object storage bucket SHALL NOT be publicly reachable and SHALL be encrypted at rest; and per-IP rate limiting SHALL apply to all unauthenticated operations.
+The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS); secrets and signing keys SHALL live in server-side files with mode 600 (ADR-0011), never in code or images; PostgreSQL SHALL be reachable only on the internal Docker network; buckets SHALL be private; backups SHALL be encrypted client-side; and per-IP rate limiting SHALL apply to all unauthenticated operations.
 
 #### Scenario: Plain HTTP
 - **WHEN** a client connects over plain HTTP
 - **THEN** the connection is redirected or refused and no API operation is executed
+
+#### Scenario: Database not exposed
+- **WHEN** a connection to port 5432 of the server is attempted from the Internet
+- **THEN** it is refused by the firewall and PostgreSQL publishes no host port
 
 #### Scenario: Rate limit exceeded
 - **WHEN** a single IP address exceeds the configured limit for an unauthenticated operation
@@ -56,7 +60,7 @@ The API SHALL record security events (sign-up, email confirmed, sign-in success 
 - **THEN** a `password.changed` event is recorded with the account id, IP and time
 
 ### Requirement: Observability
-The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), operation, status and duration, and SHALL publish metrics for request rate, error rate and latency per operation, outbox backlog and email failures. Logs and events MUST NOT contain passwords, tokens, full email addresses (a keyed hash is used instead) or photo URLs.
+The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), operation, status and duration (rotated, kept 30 days), and SHALL expose Actuator metrics for request rate, error rate, latency, event backlog and email failures. Logs and events MUST NOT contain passwords, tokens, full email addresses (a keyed hash is used instead) or photo URLs.
 
 #### Scenario: Security event without personal data
 - **WHEN** an account is locked after 5 failed attempts
@@ -64,11 +68,11 @@ The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), oper
 - **AND** no plaintext email or password appears in any log
 
 #### Scenario: Alerting
-- **WHEN** the 5xx error rate exceeds 2% over 5 minutes or the outbox backlog is older than 10 minutes
-- **THEN** an alarm notifies the on-call channel
+- **WHEN** the health endpoint is down, the 5xx error rate exceeds 2% over 5 minutes, or the oldest pending event is older than 10 minutes
+- **THEN** the health check reports unhealthy and the external uptime monitor alerts the team within 2 minutes
 
 ### Requirement: Performance targets
-The API SHALL answer, under the expected load of 50 requests per second, with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
+The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot server (ADR-0011), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
 
 #### Scenario: Large collection list
 - **GIVEN** an account with 10,000 records
@@ -76,11 +80,19 @@ The API SHALL answer, under the expected load of 50 requests per second, with a 
 - **THEN** the response is returned within 300 ms at the 95th percentile, including the total count
 
 ### Requirement: Availability, backup and recovery
-The production service SHALL target 99.5% monthly availability of the API (at risk while the database is Single-AZ, ADR-0004); the database SHALL have automated daily backups with point-in-time recovery (recovery point objective of at most 15 minutes, recovery time objective of at most 4 hours), with backups retained for 35 days and then deleted; and a restore drill SHALL be performed before the first public release.
+The pilot SHALL target 99.0% monthly availability on a single server without high availability (ADR-0011); the database SHALL have daily base backups plus continuous WAL archiving to R2 (ADR-0012; recovery point objective at most 15 minutes, recovery time objective at most 4 hours including server rebuild), retained 35 days, with a restore drill before inviting pilot users.
 
 #### Scenario: Database restore
 - **WHEN** the production database is lost
 - **THEN** it can be restored to a point at most 15 minutes before the incident within 4 hours
+
+#### Scenario: Server lost
+- **WHEN** the pilot server is destroyed
+- **THEN** a new server is provisioned with Terraform and the database restored from R2 within 4 hours
+
+#### Scenario: Backup missing
+- **WHEN** no successful base backup has completed for 26 hours
+- **THEN** the uptime monitor alerts the team
 
 #### Scenario: Erased data in backups
 - **GIVEN** an account was deleted
@@ -118,11 +130,11 @@ The `accounts`, `collection` and `media` modules of `vinilia-api` SHALL each own
 - **THEN** a `RecordDeleted` event is published and the `media` module deletes that record's photos when handling it
 
 ### Requirement: Data hosting and privacy compliance
-All personal data (accounts, records, photos, emails sent) SHALL be stored and processed in AWS `mx-central-1` (ADR-0007), and the service SHALL support the obligations of Mexico's LFPDPPP: a privacy notice accepted at sign-up, ARCO rights served through account details, deletion and a support channel, and disclosure of processors outside Mexico (ADR-0010). An EU deployment with GDPR compliance is future work.
+Personal data SHALL be stored in the United States (Vultr Dallas server and Cloudflare R2, ADR-0011), and the service SHALL support Mexico's LFPDPPP: a privacy notice accepted at sign-up that discloses international storage and processors (Vultr, Cloudflare, the email provider, Sentry if chosen), and ARCO rights served through account details, deletion and a support channel. An EU deployment with GDPR is future work.
 
 #### Scenario: Data location
 - **WHEN** the production infrastructure is inspected
-- **THEN** the database, bucket, email sending and secrets are in `mx-central-1`
+- **THEN** the server is in Vultr Dallas, the buckets in Cloudflare R2 with a North America location hint, and every processor is listed in the privacy notice
 
 ### Requirement: Error reporting
 The API and the iOS app SHALL report unhandled exceptions and crashes to the error reporting service chosen in ADR-0010, with personal data scrubbed (no emails, tokens, `Authorization` headers, presigned URLs or IP addresses).

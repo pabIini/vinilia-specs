@@ -1,6 +1,6 @@
 # ADR-0007: Hosting platform and region
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0011
 - **Date**: 2026-12-04 (proposed and accepted the same day)
 
 ## Context

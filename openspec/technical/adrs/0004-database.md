@@ -1,6 +1,6 @@
 # ADR-0004: Primary database
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0012
 - **Date**: 2026-12-04 (proposed and accepted the same day)
 
 ## Context

@@ -3,7 +3,7 @@
 ## Context
 Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change is still under review (PR #1); this design follows its current text.
 
-Revisions of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Java + Spring Boot (ADR-0003), PostgreSQL on Single-AZ RDS for the pilot (ADR-0004) and AWS `mx-central-1` hosting for users mainly in Mexico/Latin America (ADR-0007).
+Revisions of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Java + Spring Boot (ADR-0003), PostgreSQL (ADR-0004), a single Spring Boot service (ADR-0002) and Spring Data JPA + Flyway (ADR-0009). Revision of 2026-12-07: to minimize pilot cost, hosting moved from AWS `mx-central-1` to one Vultr server in Dallas with Docker Compose (ADR-0011, superseding ADR-0007) and self-managed PostgreSQL with backups to Cloudflare R2 (ADR-0012, superseding ADR-0004).
 
 ## Architecture overview
 - **`vinilia-ios`**: native iPhone app in Swift + SwiftUI (ADR-0001), minimum iOS 26 (confirmed). Android is deferred to a later phase (future `vinilia-android`).
@@ -12,9 +12,10 @@ Revisions of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Ja
   - `collection`: records, duplicate detection, list/detail, grading scale reference.
   - `media`: upload slots, image validation and derivatives, private delivery (ADR-0006).
   - shared platform: event publication registry / outbox (emails, object deletion, cross-module clean-up), errors, security, observability.
-- **PostgreSQL** on RDS Single-AZ (ADR-0004), one schema per module and no cross-schema foreign keys; data access and migrations with Spring Data JPA + Flyway (ADR-0009, accepted).
-- **S3** private bucket (ADR-0006), **SES** (ADR-0008), all in **AWS `mx-central-1`** on ECS Fargate, Terraform in `vinilia-infra` (ADR-0007).
-- **Error and crash reporting**: proposed Sentry (ADR-0010), with CloudWatch for logs, metrics and alarms.
+- **PostgreSQL** self-managed in Docker on the pilot server with WAL-G backups to R2 (ADR-0012), one schema per module and no cross-schema foreign keys; data access and migrations with Spring Data JPA + Flyway (ADR-0009, accepted).
+- **Hosting** (ADR-0011): one Vultr `vhp-1c-2gb-amd` server in Dallas (USD 12/month) running Docker Compose with Caddy (automatic HTTPS), the `api` container and PostgreSQL; no high availability for the pilot; Terraform (Vultr + Cloudflare providers) and scripts in `vinilia-infra`; total about USD 13-15/month.
+- **Cloudflare R2** private buckets for photos (ADR-0006, Proposed) and database backups; **email** via Amazon SES `us-east-1` proposed (ADR-0008).
+- **Error and crash reporting**: proposed Sentry (ADR-0010); logs via Docker log rotation, Actuator metrics and a free external uptime monitor.
 
 Diagrams: `openspec/technical/diagrams/architecture-context.md`, `data-model.md`, `account-lifecycle.md`, `flow-sign-up-email-confirmation.md`, `flow-sign-in-lockout.md`, `flow-add-record-cover-photo.md`.
 
@@ -24,8 +25,8 @@ Each module can become its own Spring Boot service:
 |-------------------------|------------------|
 | Own schema, no cross-schema foreign keys | Own database (or schema) per service |
 | Synchronous call `collection` -> `media` module API to attach a photo | HTTP call to the media service (with an idempotency key) |
-| Domain events (`AccountDeleted`, `RecordDeleted`) in the event publication registry | Events published to a message broker (for example Amazon SNS/SQS) |
-| `/v1/auth`, `/v1/me` -> accounts; `/v1/records`, `/v1/reference` -> collection; `/v1/photo-uploads` -> media | Load balancer path routing; clients unchanged |
+| Domain events (`AccountDeleted`, `RecordDeleted`) in the event publication registry | Events published to a message broker |
+| `/v1/auth`, `/v1/me` -> accounts; `/v1/records`, `/v1/reference` -> collection; `/v1/photo-uploads` -> media | Path routing in Caddy (or a load balancer); clients unchanged |
 | JWT verified in-process | Each service verifies the same JWT with the accounts public key |
 
 ## API summary (`/v1`)
@@ -47,7 +48,7 @@ Each module can become its own Spring Boot service:
 - **Sign-up reveals that an email is registered** because the business spec requires it; accepted enumeration risk mitigated by rate limiting.
 - **Duplicate detection is server side** (409 `POSSIBLE_DUPLICATE` + `confirmDuplicate`), so it holds for any future client (Android).
 - **Optimistic concurrency** (`If-Match` / `version`) on record updates.
-- **Photo processing is synchronous on save** (bounded by 10 MB / 40 MP, target p95 at most 2 s); it can move to asynchronous processing later.
+- **Photo processing is synchronous on save** (bounded by 10 MB / 16 MP / 4096 px and 2 concurrent images to fit the 2 GB server, target p95 at most 2 s); it can move to asynchronous processing later.
 - **Hard deletion** of records and accounts (business: not recoverable). Account deletion removes credentials immediately and erases records (within 15 minutes) and photos (within 24 h) through events; backups expire after 35 days.
 
 ## Traceability matrix
@@ -98,11 +99,11 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 | Genre list | `genre` is free text now; a reference table plus migration mapping can be added. |
 | Deletion grace period | Account deletion is one command publishing `AccountDeleted`; a scheduled deletion state can delay the event. |
 | Android client | API is client-agnostic and every rule is enforced server side; a native Android app consumes the same OpenAPI contract. |
-| Europe expansion | Same images and Terraform modules deployed in an EU region with GDPR compliance; region-specific values are configuration. |
+| Europe expansion | Same images and Compose/Terraform deployed on an EU server with an EU-jurisdiction R2 bucket and GDPR compliance; region-specific values are configuration. |
 
 ## Assumptions
-1. Users are mainly in Mexico and Latin America; Mexico's LFPDPPP applies (privacy notice, consent, ARCO rights, transfer disclosures). GDPR applies only after the future EU expansion.
-2. Expected pilot scale: up to 50,000 accounts, up to 10,000 records per account, peak 50 requests/s.
+1. Users are mainly in Mexico and Latin America; data is stored in the US (ADR-0011). Mexico's LFPDPPP applies (privacy notice disclosing international storage and processors, consent, ARCO rights); it does not require data localization. GDPR applies only after the future EU expansion.
+2. Expected pilot scale: up to 1,000 monthly active users (scale-up trigger), up to 10,000 records per account, peak 10 requests/s.
 3. An unconfirmed user can sign in but cannot use the collection.
 4. Token validity periods: email confirmation 24 h, password recovery 1 h, email change 24 h; sessions expire after 90 days without use.
 5. While locked, attempts do not extend the lock; a successful password reset clears the lock.
@@ -115,19 +116,24 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 12. Writes require connectivity in the first release (no offline editing).
 13. **Needs business confirmation**: UI and email languages (Spanish for Mexico is likely given the target market; the app is localization-ready).
 14. Security events are kept for 1 year (pseudonymous after account deletion); application logs for 30 days.
-15. Photos: one cover per record, max 10 MB upload, JPEG or PNG, stored as 256 px and 1024 px JPEG derivatives; originals are not kept (confirmed by the user).
+15. Photos: one cover per record, max 10 MB upload, JPEG or PNG, at most 16 MP / 4096 px, stored as 256 px and 1024 px JPEG derivatives; originals are not kept (confirmed by the user).
 16. iPhone only (no iPad layout) in the first release.
 
 ## Open technical questions
 1. Error and crash reporting (ADR-0010, Proposed; the user is evaluating cost, free options and privacy).
 2. Product domain name for the API, emails and universal links.
-3. Gradle or Maven for `vinilia-api` (undecided).
-4. Whether MFA will be needed (would favor revisiting ADR-0005).
+3. Email provider (ADR-0008, Proposed): SES `us-east-1` recommended, Resend free plan as alternative.
+4. Confirm the Vultr location with a latency measurement from Mexico (Dallas chosen; Vultr Mexico City also exists).
+5. Free uptime monitor to use (for example UptimeRobot or Better Stack free tiers).
+6. Gradle or Maven for `vinilia-api` (undecided).
+7. Whether MFA will be needed (would favor revisiting ADR-0005).
 
 ## Risks
 - **In-house authentication**: security-sensitive code owned by the team. Mitigation: Spring Security primitives, ADR-0005 constraints, dedicated tests and an external security review before launch.
-- **Single-AZ database (pilot)**: an AZ or instance failure causes downtime up to the 4 h RTO. Mitigation: PITR backups, rehearsed restore; Multi-AZ trigger in ADR-0004.
-- **Newer region (`mx-central-1`)**: lower default Fargate launch quotas and possible later feature arrivals. Mitigation: quota increase requests before launch; SES `us-east-1` fallback documented in ADR-0008.
+- **Single server, no high availability (pilot)**: a host failure, bad deploy or maintenance takes the whole service down (RTO 4 h, RPO 15 min). Mitigation: uptime alerts, rehearsed rebuild and restore, deploy rollback; scale-up triggers in ADR-0011 and ADR-0012.
+- **Self-managed PostgreSQL**: the team owns upgrades, disk and backups. Mitigation: backup heartbeat alerts, disk alerts at 80%, quarterly restore drills.
+- **Tight memory (2 GB)**: JVM, PostgreSQL and image processing share the host. Mitigation: heap cap, small pools, image limits, swap; resize to 4 GB if needed.
+- **Data stored outside Mexico**: requires accurate LFPDPPP privacy notice disclosures.
 - **Business change still under review**: changes to the business specs may require revising this design.
 - **Email deliverability**: SES production access must be requested early; SPF/DKIM/DMARC.
 - **Account enumeration at sign-up**: required by the business spec; mitigated by rate limiting.

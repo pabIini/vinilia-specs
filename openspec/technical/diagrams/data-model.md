@@ -1,7 +1,7 @@
 # Data model
 
 **Purpose**: what data the backend stores and which module owns it.
-**Related**: specs `api-accounts`, `api-collection`, `api-media`, `api-platform`; ADR-0002, ADR-0004, ADR-0006.
+**Related**: specs `api-accounts`, `api-collection`, `api-media`, `api-platform`; ADR-0002, ADR-0006, ADR-0012.
 
 ```mermaid
 erDiagram
@@ -93,3 +93,4 @@ erDiagram
 - EVENT_PUBLICATION is the Spring Modulith event publication registry (transactional outbox); its exact columns follow the framework version.
 - `SIGN_IN_THROTTLE` is keyed by a hash of the normalized email (it also tracks emails without an account).
 - Enumerations (format, speed, grades, size) are check constraints.
+- All schemas live in one self-managed PostgreSQL instance on the pilot server, backed up with WAL-G to Cloudflare R2 (ADR-0012).

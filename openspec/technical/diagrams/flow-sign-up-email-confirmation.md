@@ -10,7 +10,7 @@ sequenceDiagram
     participant API as vinilia-api (accounts)
     participant DB as PostgreSQL
     participant W as Event publication (outbox)
-    participant SES as SES
+    participant SES as Email provider (ADR-0008)
 
     U->>App: name, email, password
     App->>App: client validation (required, >= 8 chars, != email)
@@ -49,4 +49,4 @@ sequenceDiagram
 
 ## Notes
 - If the app is not installed on the device where the link is opened (for example on a computer), a minimal web page submits the token.
-- Email sending never blocks or fails the sign-up response (event publication registry with retries; SES API in `mx-central-1`).
+- Email sending never blocks or fails the sign-up response (event publication registry with retries; email provider per ADR-0008).
