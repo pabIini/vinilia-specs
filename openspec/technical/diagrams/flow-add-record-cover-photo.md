@@ -1,14 +1,14 @@
 # Add a record with a cover photo
 
 **Purpose**: how a record is saved together with a cover photo, including duplicate warning and failures.
-**Related**: business `vinyl-collection` (Adding a record, Possible duplicate warning), `vinyl-record-data` (Cover photo); specs `api-collection`, `api-media`, `mobile-app`; ADR-0006, ADR-0011.
+**Related**: business `vinyl-collection` (Adding a record, Possible duplicate warning), `vinyl-record-data` (Cover photo); specs `api-collection`, `api-media`, `mobile-app`; ADR-0006, ADR-0013.
 
 ```mermaid
 sequenceDiagram
     actor U as Collector
     participant App as vinilia-ios
     participant API as vinilia-api (collection + media)
-    participant S3 as R2 private bucket
+    participant S3 as S3 private bucket
     participant DB as PostgreSQL
 
     U->>App: fill form, take or pick photo, tap Save

@@ -1,6 +1,6 @@
 # ADR-0012: Self-managed PostgreSQL on the pilot server with backups to Cloudflare R2
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0014
 - **Date**: 2026-12-07
 - **Supersedes**: ADR-0004 (PostgreSQL on Amazon RDS, Single-AZ)
 

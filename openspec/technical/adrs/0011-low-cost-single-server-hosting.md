@@ -1,6 +1,6 @@
 # ADR-0011: Low-cost single-server hosting in the United States for the pilot
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0013
 - **Date**: 2026-12-07
 - **Supersedes**: ADR-0007 (AWS `mx-central-1` hosting)
 

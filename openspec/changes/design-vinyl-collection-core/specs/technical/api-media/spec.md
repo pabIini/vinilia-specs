@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Object storage layout
-Photo objects SHALL live in a private Cloudflare R2 bucket accessed through its S3-compatible API (ADR-0006, ADR-0011): pending uploads under `uploads/{accountId}/{uploadId}` and derivatives under `users/{accountId}/photos/{photoId}/thumb.jpg` and `display.jpg`. The per-photo key layout MUST allow several photos per record to be added later without migrating existing objects.
+Photo objects SHALL live in a private Amazon S3 bucket in `us-east-1` with Block Public Access and SSE-S3 encryption (ADR-0006, ADR-0013): pending uploads under `uploads/{accountId}/{uploadId}` and derivatives under `users/{accountId}/photos/{photoId}/thumb.jpg` and `display.jpg`. The per-photo key layout MUST allow several photos per record to be added later without migrating existing objects.
 
 #### Scenario: Per-account prefix
 - **WHEN** the objects under `users/{accountId}/` are listed
@@ -40,7 +40,7 @@ The `media` module SHALL store only the processed `thumb` and `display` versions
 - **THEN** the object under `uploads/{accountId}/{uploadId}` no longer exists and only `thumb.jpg` and `display.jpg` remain for that photo
 
 ### Requirement: Orphaned photo objects cleanup
-If the record transaction fails after derivatives were written, the `media` module SHALL delete them; a daily reconciliation job SHALL delete photo objects without a photo row older than 24 hours; and an R2 object lifecycle rule SHALL delete pending uploads after 1 day.
+If the record transaction fails after derivatives were written, the `media` module SHALL delete them; a daily reconciliation job SHALL delete photo objects without a photo row older than 24 hours; and an S3 lifecycle expiration rule SHALL delete pending uploads after 1 day.
 
 #### Scenario: Abandoned upload
 - **GIVEN** an upload slot was used but no record was ever saved with it

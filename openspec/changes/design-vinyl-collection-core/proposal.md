@@ -9,7 +9,7 @@ The business change `add-vinyl-collection-core` defines Vinilia's first release:
 - New technical capability `api-accounts`: sign-up, email confirmation, sign-in with lockout, sessions, password recovery, account details and deletion.
 - New technical capability `api-collection`: records, owner-scoped access, duplicate detection, list/detail/update/delete and the grading scale reference.
 - New technical capability `api-media`: cover photo upload, processing, private delivery and erasure.
-- ADRs 0001-0012 in `openspec/technical/adrs/`: 0001, 0002, 0003, 0009, 0011 and 0012 accepted; 0004 and 0007 superseded by 0012 and 0011; 0005, 0006, 0008 and 0010 proposed.
+- ADRs 0001-0014 in `openspec/technical/adrs/`: 0001, 0002, 0003, 0009, 0013 and 0014 accepted; 0004, 0007, 0011 and 0012 superseded (by 0012, 0011, 0013 and 0014); 0005, 0006, 0008 and 0010 proposed.
 - Diagrams in `openspec/technical/diagrams/`.
 - Services registered in `openspec/technical/services.md`.
 

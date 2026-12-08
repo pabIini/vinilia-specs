@@ -1,10 +1,10 @@
 # ADR-0010: Error and crash reporting
 
 - **Status**: Proposed
-- **Date**: 2026-12-04
+- **Date**: 2026-12-04 (infrastructure facts refreshed 2026-12-07 for ADR-0013; the tool decision is unchanged)
 
 ## Context
-The platform spec requires crash and unhandled error reporting without personal data for the iOS app (`vinilia-ios`, Swift/SwiftUI, ADR-0001) and the backend (`vinilia-api`, Java/Spring Boot, ADR-0003). Logs, metrics and alarms are already covered by CloudWatch (ADR-0007). Users are mainly in Mexico/Latin America; any processor outside Mexico is an international transfer to disclose under the LFPDPPP (ADR-0007).
+The platform spec requires crash and unhandled error reporting without personal data for the iOS app (`vinilia-ios`, Swift/SwiftUI, ADR-0001) and the backend (`vinilia-api`, Java/Spring Boot, ADR-0003). Logs, metrics and alarms are covered by CloudWatch on the pilot EC2 instance in `us-east-1` (ADR-0013). Users are mainly in Mexico/Latin America and data is already stored in the US; every processor must be disclosed in the privacy notice under the LFPDPPP (ADR-0013).
 
 ## Decision drivers
 - One tool for iOS crashes and backend exceptions, with symbolicated stack traces and release tracking.
@@ -26,7 +26,7 @@ The platform spec requires crash and unhandled error reporting without personal 
 - Pros: full observability suite with mobile and Java agents; generous free tier for data ingest.
 - Cons: overlaps with CloudWatch; per-user pricing for full platform users; heavier agents.
 ### Option E – AWS-native (CloudWatch Logs/alarms + X-Ray or OpenTelemetry)
-- Pros: same provider and region (`mx-central-1`); no extra vendor or international transfer.
+- Pros: same provider and region as hosting (`us-east-1`, ADR-0013); no extra vendor; costs paid by the Free Tier credits.
 - Cons: no native iOS crash reporting with symbolication (CloudWatch RUM targets web apps), so iOS crashes would rely only on Xcode Organizer / App Store Connect crash reports; backend exceptions are logs, not grouped issues; AWS recommends OpenTelemetry-based instrumentation for new tracing work.
 
 ## Decision
@@ -35,4 +35,4 @@ Recommended: **Option A – Sentry** for iOS crashes and backend exceptions (Saa
 ## Consequences
 - Positive: one tool and one workflow for both clients and backend; grouped, symbolicated issues.
 - Negative: third-party processor outside Mexico; event-based pricing must be monitored.
-- Follow-up: if in-country processing becomes mandatory, move to self-hosted Sentry in `mx-central-1` or Option E.
+- Follow-up: if a single processor becomes preferable, move to Option E (CloudWatch) or self-hosted Sentry on AWS.

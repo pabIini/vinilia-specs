@@ -38,7 +38,7 @@ Every API operation except sign-up, sign-in, token refresh, email confirmation, 
 - **AND** account operations (`/v1/me`, resend confirmation, sign-out) remain available
 
 ### Requirement: Transport and platform security
-The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS); secrets and signing keys SHALL live in server-side files with mode 600 (ADR-0011), never in code or images; PostgreSQL SHALL be reachable only on the internal Docker network; buckets SHALL be private; backups SHALL be encrypted client-side; and per-IP rate limiting SHALL apply to all unauthenticated operations.
+The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS); secrets and signing keys SHALL live in SSM Parameter Store `SecureString` parameters read through the instance role (ADR-0013), never in code or images; PostgreSQL SHALL be reachable only on the internal Docker network; buckets SHALL be private; backups SHALL be encrypted client-side; and per-IP rate limiting SHALL apply to all unauthenticated operations.
 
 #### Scenario: Plain HTTP
 - **WHEN** a client connects over plain HTTP
@@ -46,7 +46,7 @@ The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS
 
 #### Scenario: Database not exposed
 - **WHEN** a connection to port 5432 of the server is attempted from the Internet
-- **THEN** it is refused by the firewall and PostgreSQL publishes no host port
+- **THEN** it is refused by the security group and PostgreSQL publishes no host port
 
 #### Scenario: Rate limit exceeded
 - **WHEN** a single IP address exceeds the configured limit for an unauthenticated operation
@@ -60,7 +60,7 @@ The API SHALL record security events (sign-up, email confirmed, sign-in success 
 - **THEN** a `password.changed` event is recorded with the account id, IP and time
 
 ### Requirement: Observability
-The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), operation, status and duration (rotated, kept 30 days), and SHALL expose Actuator metrics for request rate, error rate, latency, event backlog and email failures. Logs and events MUST NOT contain passwords, tokens, full email addresses (a keyed hash is used instead) or photo URLs.
+The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), operation, status and duration (shipped to CloudWatch Logs, kept 30 days), and SHALL expose Actuator metrics for request rate, error rate, latency, event backlog and email failures. Logs and events MUST NOT contain passwords, tokens, full email addresses (a keyed hash is used instead) or photo URLs.
 
 #### Scenario: Security event without personal data
 - **WHEN** an account is locked after 5 failed attempts
@@ -69,10 +69,10 @@ The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), oper
 
 #### Scenario: Alerting
 - **WHEN** the health endpoint is down, the 5xx error rate exceeds 2% over 5 minutes, or the oldest pending event is older than 10 minutes
-- **THEN** the health check reports unhealthy and the external uptime monitor alerts the team within 2 minutes
+- **THEN** the health check reports unhealthy and the uptime monitor or a CloudWatch alarm alerts the team within 2 minutes
 
 ### Requirement: Performance targets
-The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot server (ADR-0011), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
+The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot EC2 instance (ADR-0013), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
 
 #### Scenario: Large collection list
 - **GIVEN** an account with 10,000 records
@@ -80,7 +80,7 @@ The API SHALL answer, under the expected pilot load of 10 requests per second on
 - **THEN** the response is returned within 300 ms at the 95th percentile, including the total count
 
 ### Requirement: Availability, backup and recovery
-The pilot SHALL target 99.0% monthly availability on a single server without high availability (ADR-0011); the database SHALL have daily base backups plus continuous WAL archiving to R2 (ADR-0012; recovery point objective at most 15 minutes, recovery time objective at most 4 hours including server rebuild), retained 35 days, with a restore drill before inviting pilot users.
+The pilot SHALL target 99.0% monthly availability on a single EC2 instance without high availability (ADR-0013); the database SHALL have daily base backups plus continuous WAL archiving to S3 (ADR-0014; recovery point objective at most 15 minutes, recovery time objective at most 4 hours including server rebuild), retained 35 days, with a restore drill before inviting pilot users.
 
 #### Scenario: Database restore
 - **WHEN** the production database is lost
@@ -88,11 +88,11 @@ The pilot SHALL target 99.0% monthly availability on a single server without hig
 
 #### Scenario: Server lost
 - **WHEN** the pilot server is destroyed
-- **THEN** a new server is provisioned with Terraform and the database restored from R2 within 4 hours
+- **THEN** a new instance is provisioned with Terraform and the database restored from S3 within 4 hours
 
 #### Scenario: Backup missing
 - **WHEN** no successful base backup has completed for 26 hours
-- **THEN** the uptime monitor alerts the team
+- **THEN** a CloudWatch alarm alerts the team
 
 #### Scenario: Erased data in backups
 - **GIVEN** an account was deleted
@@ -130,11 +130,11 @@ The `accounts`, `collection` and `media` modules of `vinilia-api` SHALL each own
 - **THEN** a `RecordDeleted` event is published and the `media` module deletes that record's photos when handling it
 
 ### Requirement: Data hosting and privacy compliance
-Personal data SHALL be stored in the United States (Vultr Dallas server and Cloudflare R2, ADR-0011), and the service SHALL support Mexico's LFPDPPP: a privacy notice accepted at sign-up that discloses international storage and processors (Vultr, Cloudflare, the email provider, Sentry if chosen), and ARCO rights served through account details, deletion and a support channel. An EU deployment with GDPR is future work.
+Personal data SHALL be stored in the United States (AWS `us-east-1`, ADR-0013), and the service SHALL support Mexico's LFPDPPP: a privacy notice accepted at sign-up that discloses international storage and processors (AWS, Sentry if chosen), and ARCO rights served through account details, deletion and a support channel. An EU deployment with GDPR is future work.
 
 #### Scenario: Data location
 - **WHEN** the production infrastructure is inspected
-- **THEN** the server is in Vultr Dallas, the buckets in Cloudflare R2 with a North America location hint, and every processor is listed in the privacy notice
+- **THEN** the instance, volumes, buckets, SES identity and parameters are in `us-east-1` and every processor is listed in the privacy notice
 
 ### Requirement: Error reporting
 The API and the iOS app SHALL report unhandled exceptions and crashes to the error reporting service chosen in ADR-0010, with personal data scrubbed (no emails, tokens, `Authorization` headers, presigned URLs or IP addresses).
@@ -142,3 +142,15 @@ The API and the iOS app SHALL report unhandled exceptions and crashes to the err
 #### Scenario: Unhandled exception reported
 - **WHEN** an endpoint throws an unhandled exception
 - **THEN** an issue with the stack trace and request id is reported and contains no email address or token
+
+### Requirement: Cloud cost guardrails
+The AWS account SHALL have a monthly cost budget of USD 30 and a 6-month credit-consumption budget of USD 100, both alerting at 50%, 80% and 100%, a billing alarm when estimated charges not covered by credits exceed USD 5, and EC2 CPU credits in `standard` mode; the account SHALL be upgraded to the paid plan before the free plan ends (ADR-0013 runbook).
+
+#### Scenario: Credit consumption alert
+- **WHEN** consumed credits reach USD 80 of the USD 100 budget
+- **THEN** the team is alerted and starts the paid-plan upgrade step of the runbook
+
+#### Scenario: Free plan end approaching
+- **GIVEN** the account is still on the free plan at the start of month 5
+- **WHEN** the monthly operations review runs
+- **THEN** the account is upgraded to the paid plan before month 6 ends, so it is not closed
