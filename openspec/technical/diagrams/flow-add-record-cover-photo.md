@@ -1,7 +1,7 @@
 # Add a record with a cover photo
 
 **Purpose**: how a record is saved together with a cover photo, including duplicate warning and failures.
-**Related**: business `vinyl-collection` (Adding a record, Possible duplicate warning), `vinyl-record-data` (Cover photo); specs `api-collection`, `api-media`, `mobile-app`; ADR-0006, ADR-0013.
+**Related**: business `vinyl-collection` (Adding a record, Possible duplicate warning), `vinyl-record-data` (Cover photo); specs `api-collection`, `api-media`, `mobile-app`; ADR-0006, ADR-0007.
 
 ```mermaid
 sequenceDiagram

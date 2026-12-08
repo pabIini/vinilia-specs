@@ -38,7 +38,7 @@ Every API operation except sign-up, sign-in, token refresh, email confirmation, 
 - **AND** account operations (`/v1/me`, resend confirmation, sign-out) remain available
 
 ### Requirement: Transport and platform security
-The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS); secrets and signing keys SHALL live in SSM Parameter Store `SecureString` parameters read through the instance role (ADR-0013), never in code or images; PostgreSQL SHALL be reachable only on the internal Docker network; buckets SHALL be private; backups SHALL be encrypted client-side; and per-IP rate limiting SHALL apply to all unauthenticated operations.
+The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS); secrets and signing keys SHALL live in SSM Parameter Store `SecureString` parameters read through the instance role (ADR-0007), never in code or images; PostgreSQL SHALL be reachable only on the internal Docker network; buckets SHALL be private; backups SHALL be encrypted client-side; and per-IP rate limiting SHALL apply to all unauthenticated operations.
 
 #### Scenario: Plain HTTP
 - **WHEN** a client connects over plain HTTP
@@ -72,7 +72,7 @@ The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), oper
 - **THEN** the health check reports unhealthy and the uptime monitor or a CloudWatch alarm alerts the team within 2 minutes
 
 ### Requirement: Performance targets
-The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot EC2 instance (ADR-0013), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
+The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot EC2 instance (ADR-0007), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
 
 #### Scenario: Large collection list
 - **GIVEN** an account with 10,000 records
@@ -80,7 +80,7 @@ The API SHALL answer, under the expected pilot load of 10 requests per second on
 - **THEN** the response is returned within 300 ms at the 95th percentile, including the total count
 
 ### Requirement: Availability, backup and recovery
-The pilot SHALL target 99.0% monthly availability on a single EC2 instance without high availability (ADR-0013); the database SHALL have daily base backups plus continuous WAL archiving to S3 (ADR-0014; recovery point objective at most 15 minutes, recovery time objective at most 4 hours including server rebuild), retained 35 days, with a restore drill before inviting pilot users.
+The pilot SHALL target 99.0% monthly availability on a single EC2 instance without high availability (ADR-0007); the database SHALL have daily base backups plus continuous WAL archiving to S3 (ADR-0004; recovery point objective at most 15 minutes, recovery time objective at most 4 hours including server rebuild), retained 35 days, with a restore drill before inviting pilot users.
 
 #### Scenario: Database restore
 - **WHEN** the production database is lost
@@ -130,7 +130,7 @@ The `accounts`, `collection` and `media` modules of `vinilia-api` SHALL each own
 - **THEN** a `RecordDeleted` event is published and the `media` module deletes that record's photos when handling it
 
 ### Requirement: Data hosting and privacy compliance
-Personal data SHALL be stored in the United States (AWS `us-east-1`, ADR-0013), and the service SHALL support Mexico's LFPDPPP: a privacy notice accepted at sign-up that discloses international storage and processors (AWS, Sentry if chosen), and ARCO rights served through account details, deletion and a support channel. An EU deployment with GDPR is future work.
+Personal data SHALL be stored in the United States (AWS `us-east-1`, ADR-0007), and the service SHALL support Mexico's LFPDPPP: a privacy notice accepted at sign-up that discloses international storage and processors (AWS, Sentry if chosen), and ARCO rights served through account details, deletion and a support channel. An EU deployment with GDPR is future work.
 
 #### Scenario: Data location
 - **WHEN** the production infrastructure is inspected
@@ -144,7 +144,7 @@ The API and the iOS app SHALL report unhandled exceptions and crashes to the err
 - **THEN** an issue with the stack trace and request id is reported and contains no email address or token
 
 ### Requirement: Cloud cost guardrails
-The AWS account SHALL have a monthly cost budget of USD 30 and a 6-month credit-consumption budget of USD 100, both alerting at 50%, 80% and 100%, a billing alarm when estimated charges not covered by credits exceed USD 5, and EC2 CPU credits in `standard` mode; the account SHALL be upgraded to the paid plan before the free plan ends (ADR-0013 runbook).
+The AWS account SHALL have a monthly cost budget of USD 30 and a 6-month credit-consumption budget of USD 100, both alerting at 50%, 80% and 100%, a billing alarm when estimated charges not covered by credits exceed USD 5, and EC2 CPU credits in `standard` mode; the account SHALL be upgraded to the paid plan before the free plan ends (ADR-0007 runbook).
 
 #### Scenario: Credit consumption alert
 - **WHEN** consumed credits reach USD 80 of the USD 100 budget

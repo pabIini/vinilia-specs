@@ -1,7 +1,7 @@
 # Architecture and context
 
 **Purpose**: which components make up Vinilia's pilot and how they interact.
-**Related**: `openspec/changes/design-vinyl-collection-core/design.md`; ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0010, ADR-0013, ADR-0014.
+**Related**: `openspec/changes/design-vinyl-collection-core/design.md`; ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0010, ADR-0007, ADR-0004.
 
 ```mermaid
 flowchart LR
@@ -58,9 +58,9 @@ flowchart LR
 ```
 
 ## Notes
-- One instance, no ALB, NAT Gateway or Fargate; no high availability for the pilot (accepted risk, ADR-0013). Scale-up path and costs in ADR-0013 and ADR-0014.
+- One instance, no ALB, NAT Gateway or Fargate; no high availability for the pilot (pilot risk, ADR-0007). Scale-up path and costs in ADR-0007 and ADR-0004.
 - PostgreSQL publishes no host port; only Caddy listens on 80/443; administration through SSM Session Manager (no SSH port).
 - The app never receives storage credentials; it only uses short-lived presigned URLs issued by `media`. No CloudFront in the pilot.
-- The account must be upgraded from the free plan before it ends (ADR-0013 runbook), or it is closed.
+- The account must be upgraded from the free plan before it ends (ADR-0007 runbook), or it is closed.
 - Modules own separate schemas and talk through module APIs and domain events, so each can become its own Spring Boot service later.
 - Android (future `vinilia-android`) and the EU deployment are future work and not drawn.

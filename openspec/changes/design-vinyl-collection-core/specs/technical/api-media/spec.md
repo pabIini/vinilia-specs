@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Object storage layout
-Photo objects SHALL live in a private Amazon S3 bucket in `us-east-1` with Block Public Access and SSE-S3 encryption (ADR-0006, ADR-0013): pending uploads under `uploads/{accountId}/{uploadId}` and derivatives under `users/{accountId}/photos/{photoId}/thumb.jpg` and `display.jpg`. The per-photo key layout MUST allow several photos per record to be added later without migrating existing objects.
+Photo objects SHALL live in a private Amazon S3 bucket in `us-east-1` with Block Public Access and SSE-S3 encryption (ADR-0006, ADR-0007): pending uploads under `uploads/{accountId}/{uploadId}` and derivatives under `users/{accountId}/photos/{photoId}/thumb.jpg` and `display.jpg`. The per-photo key layout MUST allow several photos per record to be added later without migrating existing objects.
 
 #### Scenario: Per-account prefix
 - **WHEN** the objects under `users/{accountId}/` are listed

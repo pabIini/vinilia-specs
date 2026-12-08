@@ -3,7 +3,7 @@
 ## Context
 Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change is still under review (PR #1); this design follows its current text.
 
-Revisions of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Java + Spring Boot (ADR-0003), PostgreSQL (ADR-0004), a single Spring Boot service (ADR-0002) and Spring Data JPA + Flyway (ADR-0009). Revision of 2026-12-07: to minimize pilot cost, hosting moved from AWS `mx-central-1` to one Vultr server in Dallas with Docker Compose (ADR-0011, superseding ADR-0007) and self-managed PostgreSQL with backups to Cloudflare R2 (ADR-0012, superseding ADR-0004). Second revision of 2026-12-07: hosting moved back to AWS to run the 6-month pilot on the Free Tier credits of a new account: one EC2 t4g.small instance in `us-east-1` (ADR-0013, superseding ADR-0011) and self-managed PostgreSQL with backups to S3 (ADR-0014, superseding ADR-0012).
+All ADRs are Proposed (drafts until the user confirms them). Preferences from the product owner reflected in them: native iOS first with a minimum of iOS 26 (ADR-0001), one Spring Boot service with splittable modules (ADR-0002), Java + Spring Boot (ADR-0003), Spring Data JPA + Flyway (ADR-0009), no original photos kept (ADR-0006), and low-cost US hosting on AWS Free Tier credits (ADR-0007) with self-managed PostgreSQL (ADR-0004).
 
 ## Architecture overview
 - **`vinilia-ios`**: native iPhone app in Swift + SwiftUI (ADR-0001), minimum iOS 26 (confirmed). Android is deferred to a later phase (future `vinilia-android`).
@@ -12,9 +12,9 @@ Revisions of 2026-12-04: the user accepted a native iOS-first app (ADR-0001), Ja
   - `collection`: records, duplicate detection, list/detail, grading scale reference.
   - `media`: upload slots, image validation and derivatives, private delivery (ADR-0006).
   - shared platform: event publication registry / outbox (emails, object deletion, cross-module clean-up), errors, security, observability.
-- **PostgreSQL** self-managed in Docker on the EC2 instance with WAL-G backups to S3 (ADR-0014), one schema per module and no cross-schema foreign keys; data access and migrations with Spring Data JPA + Flyway (ADR-0009, accepted).
-- **Hosting** (ADR-0013): one EC2 `t4g.small` (Graviton, 2 GiB, CPU credits `standard`) in `us-east-1` running Docker Compose with Caddy (HTTPS), the `api` container and PostgreSQL on a 20 GiB gp3 volume; one Elastic IP; no ALB, NAT Gateway or Fargate; no high availability for the pilot; secrets in SSM Parameter Store; Terraform (AWS provider) and scripts in `vinilia-infra`. About USD 19-22 per month, about USD 115-130 for 6 months of Free Tier credits.
-- **Amazon S3** private buckets for photos (ADR-0006, Proposed) and database backups (ADR-0014); no CloudFront in the pilot; **email** via Amazon SES `us-east-1` (ADR-0008, Proposed).
+- **PostgreSQL** self-managed in Docker on the EC2 instance with WAL-G backups to S3 (ADR-0004), one schema per module and no cross-schema foreign keys; data access and migrations with Spring Data JPA + Flyway (ADR-0009, accepted).
+- **Hosting** (ADR-0007): one EC2 `t4g.small` (Graviton, 2 GiB, CPU credits `standard`) in `us-east-1` running Docker Compose with Caddy (HTTPS), the `api` container and PostgreSQL on a 20 GiB gp3 volume; one Elastic IP; no ALB, NAT Gateway or Fargate; no high availability for the pilot; secrets in SSM Parameter Store; Terraform (AWS provider) and scripts in `vinilia-infra`. About USD 19-22 per month, about USD 115-130 for 6 months of Free Tier credits.
+- **Amazon S3** private buckets for photos (ADR-0006, Proposed) and database backups (ADR-0004); no CloudFront in the pilot; **email** via Amazon SES `us-east-1` (ADR-0008, Proposed).
 - **Error and crash reporting**: proposed Sentry (ADR-0010); logs and alarms in CloudWatch (agent, 30-day retention), Actuator health, AWS Budgets and a billing alarm.
 
 Diagrams: `openspec/technical/diagrams/architecture-context.md`, `data-model.md`, `account-lifecycle.md`, `flow-sign-up-email-confirmation.md`, `flow-sign-in-lockout.md`, `flow-add-record-cover-photo.md`.
@@ -102,7 +102,7 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 | Europe expansion | Same images and Compose/Terraform deployed in an EU AWS region with GDPR compliance; region-specific values are configuration. |
 
 ## Assumptions
-1. Users are mainly in Mexico and Latin America; data is stored in the US (AWS `us-east-1`, ADR-0013). Mexico's LFPDPPP applies (privacy notice disclosing international storage and processors, consent, ARCO rights); it does not require data localization. GDPR applies only after the future EU expansion.
+1. Users are mainly in Mexico and Latin America; data is stored in the US (AWS `us-east-1`, ADR-0007). Mexico's LFPDPPP applies (privacy notice disclosing international storage and processors, consent, ARCO rights); it does not require data localization. GDPR applies only after the future EU expansion.
 2. Expected pilot scale: up to 1,000 monthly active users (scale-up trigger), up to 10,000 records per account, peak 10 requests/s.
 3. An unconfirmed user can sign in but cannot use the collection.
 4. Token validity periods: email confirmation 24 h, password recovery 1 h, email change 24 h; sessions expire after 90 days without use.
@@ -123,7 +123,7 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 1. Error and crash reporting (ADR-0010, Proposed; the user is evaluating cost, free options and privacy).
 2. Product domain name for the API, emails and universal links.
 3. Email provider (ADR-0008, Proposed): SES `us-east-1` recommended.
-4. When to upgrade the AWS account from the free plan to the paid plan (ADR-0013 runbook: before inviting pilot users, at the latest by month 5 or at 80% of credits).
+4. When to upgrade the AWS account from the free plan to the paid plan (ADR-0007 runbook: before inviting pilot users, at the latest by month 5 or at 80% of credits).
 5. Measure latency from Mexico to `us-east-1` (prices are identical in `us-east-2` and `us-west-2`).
 6. Free external uptime monitor (optional; CloudWatch alarms cover instance health).
 7. Gradle or Maven for `vinilia-api` (undecided).
@@ -131,11 +131,11 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 
 ## Risks
 - **In-house authentication**: security-sensitive code owned by the team. Mitigation: Spring Security primitives, ADR-0005 constraints, dedicated tests and an external security review before launch.
-- **AWS free plan end**: the free plan ends after 6 months or when credits run out; the account is then closed, resources become inaccessible and are deleted after 90 days unless upgraded. Mitigation: mandatory upgrade runbook (ADR-0013), credit budgets with alerts at 50/80/100%.
+- **AWS free plan end**: the free plan ends after 6 months or when credits run out; the account is then closed, resources become inaccessible and are deleted after 90 days unless upgraded. Mitigation: mandatory upgrade runbook (ADR-0007), credit budgets with alerts at 50/80/100%.
 - **Credits above the guaranteed USD 100**: the estimate (USD 115-130) needs part of the USD 100 onboarding credits. Mitigation: complete the onboarding activities in month 1; budget alerts.
 - **Unexpected charges**: e.g. CPU credits in `unlimited` mode, idle Elastic IPs, forgotten onboarding resources. Mitigation: `standard` CPU credits, billing alarm above USD 5, monthly cost review.
 - **SES production access on the free plan**: not documented; may be delayed. Mitigation: request in week 1; upgrade or use the Resend fallback.
-- **Single instance, no high availability (pilot)**: a host failure, bad deploy or maintenance takes the whole service down (RTO 4 h, RPO 15 min). Mitigation: CloudWatch alarms, rehearsed rebuild and restore, deploy rollback; scale-up triggers in ADR-0013 and ADR-0014.
+- **Single instance, no high availability (pilot)**: a host failure, bad deploy or maintenance takes the whole service down (RTO 4 h, RPO 15 min). Mitigation: CloudWatch alarms, rehearsed rebuild and restore, deploy rollback; scale-up triggers in ADR-0007 and ADR-0004.
 - **Self-managed PostgreSQL**: the team owns upgrades, disk and backups. Mitigation: backup heartbeat alerts, disk alerts at 80%, quarterly restore drills.
 - **Tight memory (2 GB)**: JVM, PostgreSQL and image processing share the host. Mitigation: heap cap, small pools, image limits, swap; resize to 4 GB if needed.
 - **Data stored outside Mexico**: requires accurate LFPDPPP privacy notice disclosures.
