@@ -1,6 +1,6 @@
 # ADR-0003: Backend language and framework
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-08
 
 ## Context

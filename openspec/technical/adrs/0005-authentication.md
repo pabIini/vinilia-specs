@@ -1,6 +1,6 @@
 # ADR-0005: Authentication and session management
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-08
 
 ## Context

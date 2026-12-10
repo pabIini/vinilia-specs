@@ -1,6 +1,6 @@
 # ADR-0004: Database and backups
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-08
 
 ## Context

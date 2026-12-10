@@ -1,6 +1,6 @@
 # ADR-0010: Error and crash reporting
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-08
 
 ## Context

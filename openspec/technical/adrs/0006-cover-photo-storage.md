@@ -1,6 +1,6 @@
 # ADR-0006: Cover photo storage and delivery
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-08
 
 ## Context

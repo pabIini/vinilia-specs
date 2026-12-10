@@ -1,6 +1,6 @@
 # ADR-0009: Data access and database migrations
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-08
 
 ## Context
