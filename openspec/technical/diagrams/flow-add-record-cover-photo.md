@@ -12,7 +12,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     U->>App: fill form, take or pick photo, tap Save
-    App->>App: validate fields; ImageIO resize to <= 2048 px JPEG, no metadata
+    App->>App: validate fields, ImageIO resize to max 2048 px JPEG, no metadata
     App->>API: POST /v1/photo-uploads {contentType, contentLength}
     API->>DB: insert photo_upload (PENDING, 15 min)
     API-->>App: 201 uploadId + presigned PUT URL

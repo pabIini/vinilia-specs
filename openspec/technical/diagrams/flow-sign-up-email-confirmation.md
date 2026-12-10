@@ -13,7 +13,7 @@ sequenceDiagram
     participant SES as Email provider (ADR-0008)
 
     U->>App: name, email, password
-    App->>App: client validation (required, >= 8 chars, != email)
+    App->>App: client validation (required, min 8 chars, not equal to email)
     App->>API: POST /v1/auth/sign-up
     alt invalid data
         API-->>App: 422 VALIDATION_FAILED (fields)
