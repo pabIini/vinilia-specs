@@ -154,7 +154,7 @@ The app SHALL require connectivity for all write operations in this release; whe
 - **THEN** the app shows that there is no connection, keeps the form data and does not show the record as saved
 
 ### Requirement: Accessibility and localization readiness
-The app SHALL provide VoiceOver labels for all interactive elements and images (including the grade descriptions), support Dynamic Type, and keep all user-facing text in String Catalogs so that the UI languages (pending business decision; Spanish for Mexico is likely given the target market) can be added without code changes.
+The app SHALL provide VoiceOver labels for all interactive elements and images (including the grade descriptions), support Dynamic Type, and keep all user-facing text in String Catalogs with Spanish (Mexico) as the UI language of the first release, so that other languages can be added without code changes.
 
 #### Scenario: VoiceOver on a list row
 - **WHEN** VoiceOver focuses a collection row
