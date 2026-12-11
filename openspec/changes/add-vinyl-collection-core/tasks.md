@@ -8,8 +8,8 @@
 - [x] 1.5 Resolve the proposal's open questions and adjust the affected requirements (answered by the product owner, 2026-12-10)
 
 ## 2. Validation
-- [ ] 2.1 Validate the change with OpenSpec with no errors
-- [ ] 2.2 Confirm that the functional overview (`openspec/business/overview.md`) reflects the change
+- [x] 2.1 Validate the change with OpenSpec with no errors
+- [x] 2.2 Confirm that the functional overview (`openspec/business/overview.md`) reflects the change
 
 ## 3. Closing
 - [ ] 3.1 Get explicit user approval
