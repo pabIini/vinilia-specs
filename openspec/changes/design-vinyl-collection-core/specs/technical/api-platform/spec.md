@@ -72,10 +72,10 @@ The API SHALL emit structured JSON logs with a request id (`X-Request-Id`), oper
 - **THEN** the health check reports unhealthy and the uptime monitor or a CloudWatch alarm alerts the team within 2 minutes
 
 ### Requirement: Performance targets
-The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot EC2 instance (ADR-0007), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 10,000 records per account MUST meet these targets.
+The API SHALL answer, under the expected pilot load of 10 requests per second on the pilot EC2 instance (ADR-0007), with a server-side latency at the 95th percentile of at most 300 ms for reads and 500 ms for writes, except saving a record with a new cover photo (at most 2 s) and password hashing operations (sign-up, sign-in, password change, at most 800 ms). Collections of up to 1,000 records per account (pilot scale) MUST meet these targets.
 
 #### Scenario: Large collection list
-- **GIVEN** an account with 10,000 records
+- **GIVEN** an account with 1,000 records
 - **WHEN** it requests the first page of its collection
 - **THEN** the response is returned within 300 ms at the 95th percentile, including the total count
 

@@ -72,7 +72,7 @@ The app SHALL show the collection as a lazily loaded SwiftUI list fetched page b
 - **THEN** the cached image is reused without downloading it again
 
 ### Requirement: Record form fields
-The record form SHALL offer the required artist, title, format (LP, EP, Single, Other), speed (33⅓, 45, 78 RPM), disc count (1-20, default 1), disc grade (eight levels) and cover grade (eight levels plus Generic sleeve and No cover), and the optional year, label, catalog number, country, genre, size (12, 10, 7 inches) and notes with a live 1,000-character counter.
+The record form SHALL offer the required artist, title, format (LP, EP, Single, Other), speed (33⅓, 45, 78 RPM), disc count (1-20, default 1), disc grade (eight levels) and cover grade (eight levels plus Generic sleeve and No cover), and the optional year, label, catalog number, country, genre (picker over the genre list reference, with no selection allowed), size (12, 10, 7 inches) and notes with a live 1,000-character counter.
 
 #### Scenario: New record defaults
 - **WHEN** the user opens the form to add a record

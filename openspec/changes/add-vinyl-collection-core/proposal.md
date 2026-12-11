@@ -39,5 +39,5 @@ Vinyl record collectors need a simple place, on their phone, to record which rec
 5. Is email confirmation mandatory before using the application?
 6. Should sign-up/sign-in with third-party accounts be offered in addition to email?
 7. Should a history of grade changes be kept for a record (for example, if its condition worsens over time)?
-8. Is genre free text or chosen from a fixed list?
+8. ~~Is genre free text or chosen from a fixed list?~~ Resolved (2026-12-10): chosen from a fixed list of 15 genres.
 9. When the account is deleted, is the collection erased immediately, or is there a grace period to recover it?

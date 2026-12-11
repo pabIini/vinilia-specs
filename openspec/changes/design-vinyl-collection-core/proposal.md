@@ -9,7 +9,7 @@ The business change `add-vinyl-collection-core` defines Vinilia's first release:
 - New technical capability `api-accounts`: sign-up, email confirmation, sign-in with lockout, sessions, password recovery, account details and deletion.
 - New technical capability `api-collection`: records, owner-scoped access, duplicate detection, list/detail/update/delete and the grading scale reference.
 - New technical capability `api-media`: cover photo upload, processing, private delivery and erasure.
-- ADRs 0001-0010 in `openspec/technical/adrs/`, all `Proposed`.
+- ADRs 0001-0011 in `openspec/technical/adrs/`, all `Accepted`.
 - Diagrams in `openspec/technical/diagrams/`.
 - Services registered in `openspec/technical/services.md`.
 
@@ -24,5 +24,5 @@ Every business requirement of `add-vinyl-collection-core` is covered; the full m
 - No existing systems are affected.
 
 ## Out of scope
-- Development stories (generated only after approval of this change and its ADRs).
-- Business open questions of `add-vinyl-collection-core` (sharing, price/value, search and filters, multiple photos, third-party sign-in, grade history, genre list, deletion grace period); `design.md` explains how the design absorbs them.
+- Development stories and tasks: created afterwards as tickets in the GitHub Project of this repository (`manage-tickets`).
+- Business open questions of `add-vinyl-collection-core` (sharing, price/value, search and filters, multiple photos, third-party sign-in, grade history, deletion grace period; the genre list was resolved as a fixed list); `design.md` explains how the design absorbs them.
