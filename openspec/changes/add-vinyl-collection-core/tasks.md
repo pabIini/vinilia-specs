@@ -1,10 +1,10 @@
 # Tasks
 
 ## 1. Business review
-- [ ] 1.1 Review the user accounts capability (`user-accounts`) with the product owner
-- [ ] 1.2 Review personal collection management (`vinyl-collection`)
-- [ ] 1.3 Review the required and optional record details (`vinyl-record-data`)
-- [ ] 1.4 Review the grading scale and each grade's description with an expert collector (`condition-grading`)
+- [x] 1.1 Review the user accounts capability (`user-accounts`) with the product owner (approved by the product owner, 2026-12-10)
+- [x] 1.2 Review personal collection management (`vinyl-collection`) (approved by the product owner, 2026-12-10)
+- [x] 1.3 Review the required and optional record details (`vinyl-record-data`) (approved by the product owner, 2026-12-10)
+- [x] 1.4 Review the grading scale and each grade's description with an expert collector (`condition-grading`) (approved by the product owner, 2026-12-10)
 - [ ] 1.5 Resolve the proposal's open questions and adjust the affected requirements
 
 ## 2. Validation
