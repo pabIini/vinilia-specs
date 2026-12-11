@@ -48,7 +48,15 @@ The system SHALL allow the user to optionally enter the **release year**, the **
 - **THEN** that data is shown in the record's details
 
 ### Requirement: Optional genre and size
-The system SHALL allow the user to optionally enter the music **genre** (for example rock, jazz or electronic) and the disc **size**, chosen from 12, 10 or 7 inches.
+The system SHALL allow the user to optionally choose the music **genre** from a fixed list (Blues, Brass & Military, Children's, Classical, Electronic, Folk, World & Country, Funk / Soul, Hip Hop, Jazz, Latin, Non-Music, Pop, Reggae, Rock, Stage & Screen) and the disc **size**, chosen from 12, 10 or 7 inches.
+
+#### Scenario: Genre chosen from the list
+- **WHEN** the user registers a jazz album and picks the genre Jazz from the list
+- **THEN** the genre Jazz is shown in the record's details
+
+#### Scenario: Genre not in the list
+- **WHEN** the user tries to enter a genre that is not in the list
+- **THEN** the genre cannot be saved and the user is asked to choose one from the list or leave it empty
 
 #### Scenario: Size entered
 - **WHEN** the user registers a single and enters size 7 inches

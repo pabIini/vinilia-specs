@@ -21,7 +21,7 @@ Specification: `openspec/changes/add-vinyl-collection-core/specs/business/vinyl-
 
 ### Record details
 Required data: artist, title, format (LP, EP, Single or Other), speed (33⅓, 45 or 78 RPM), number of discs (1 to 20) and the disc and cover grades.
-Optional data: release year (between 1948 and the current year), label, catalog number, country, genre, size (12, 10 or 7 inches), cover photo and notes (up to 1,000 characters).
+Optional data: release year (between 1948 and the current year), label, catalog number, country, genre (chosen from a fixed list of 15 genres), size (12, 10 or 7 inches), cover photo and notes (up to 1,000 characters).
 Specification: `openspec/changes/add-vinyl-collection-core/specs/business/vinyl-record-data/spec.md` (under review).
 
 ### Condition grading
@@ -61,3 +61,4 @@ Specification: `openspec/changes/add-vinyl-collection-core/specs/business/condit
 | Date | Change | Summary |
 |------|--------|---------|
 | 2026-12-03 | add-vinyl-collection-core | First definition: user accounts, personal collection, record details and condition grading of disc and cover |
+| 2026-12-10 | add-vinyl-collection-core | Genre is chosen from a fixed list of 15 genres instead of free text |

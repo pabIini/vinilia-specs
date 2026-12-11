@@ -8,7 +8,7 @@ The `collection` module SHALL own the table `collection.records`, keyed by UUID,
 - **THEN** the database rejects it
 
 ### Requirement: Optional record fields
-A record SHALL accept the optional fields `releaseYear`, `label` (up to 200 characters), `catalogNumber` (up to 50), `country` (up to 100, free text), `genre` (up to 50, free text), `size` (`IN_12` | `IN_10` | `IN_7`) and `notes` (up to 1,000). Lengths are counted in Unicode code points after NFC normalization; text is trimmed and blank optional text is stored as null.
+A record SHALL accept the optional fields `releaseYear`, `label` (up to 200 characters), `catalogNumber` (up to 50), `country` (up to 100, free text), `genre` (one of the genre codes of the genre list reference; unknown codes are rejected with a validation error), `size` (`IN_12` | `IN_10` | `IN_7`) and `notes` (up to 1,000). Lengths are counted in Unicode code points after NFC normalization; text is trimmed and blank optional text is stored as null.
 
 #### Scenario: Blank optional text
 - **WHEN** `label` is sent as three spaces
@@ -135,3 +135,14 @@ The API SHALL expose the public, cacheable `GET /v1/reference/grading-scale` ret
 - **WHEN** the grading scale is requested
 - **THEN** eight levels are returned ordered M, NM, VG+, VG, G+, G, F, P with ranks 1 to 8
 - **AND** the cover-only options are flagged as not applicable to the disc
+
+### Requirement: Genre list reference
+The API SHALL expose the public, cacheable `GET /v1/reference/genres` returning the fixed, ordered list of 15 genres (code and English name; the app localizes the names) with `Cache-Control` and `ETag` headers. The list is reference data in the `collection` schema; new genres are added by migration. The app ships a bundled copy for use without network.
+
+#### Scenario: Genre list
+- **WHEN** the genre list is requested
+- **THEN** these genres are returned in this order: `BLUES` (Blues), `BRASS_MILITARY` (Brass & Military), `CHILDRENS` (Children's), `CLASSICAL` (Classical), `ELECTRONIC` (Electronic), `FOLK_WORLD_COUNTRY` (Folk, World & Country), `FUNK_SOUL` (Funk / Soul), `HIP_HOP` (Hip Hop), `JAZZ` (Jazz), `LATIN` (Latin), `NON_MUSIC` (Non-Music), `POP` (Pop), `REGGAE` (Reggae), `ROCK` (Rock), `STAGE_SCREEN` (Stage & Screen)
+
+#### Scenario: Unknown genre
+- **WHEN** a record is created with `genre` set to `POLKA`
+- **THEN** the response is 400 with a validation error on `genre` and nothing is saved

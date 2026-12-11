@@ -3,7 +3,7 @@
 ## Context
 Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change is still under review (PR #1); this design follows its current text.
 
-All ADRs are Proposed (drafts until the user confirms them). Preferences from the product owner reflected in them: native iOS first with a minimum of iOS 26 (ADR-0001), one Spring Boot service with splittable modules (ADR-0002), Java + Spring Boot (ADR-0003), Spring Data JPA + Flyway (ADR-0009), no original photos kept (ADR-0006), and low-cost US hosting on AWS Free Tier credits (ADR-0007) with self-managed PostgreSQL (ADR-0004).
+Technical specs approved by the product owner on 2026-12-10. ADR-0001 to ADR-0010 are Accepted; ADR-0011 (build tool) is Proposed. Preferences from the product owner reflected in them: native iOS first with a minimum of iOS 26 (ADR-0001), one Spring Boot service with splittable modules (ADR-0002), Java + Spring Boot (ADR-0003), Spring Data JPA + Flyway (ADR-0009), no original photos kept (ADR-0006), and low-cost US hosting on AWS Free Tier credits (ADR-0007) with self-managed PostgreSQL (ADR-0004).
 
 ## Architecture overview
 - **`vinilia-ios`**: native iPhone app in Swift + SwiftUI (ADR-0001), minimum iOS 26 (confirmed). Android is deferred to a later phase (future `vinilia-android`).
@@ -14,8 +14,8 @@ All ADRs are Proposed (drafts until the user confirms them). Preferences from th
   - shared platform: event publication registry / outbox (emails, object deletion, cross-module clean-up), errors, security, observability.
 - **PostgreSQL** self-managed in Docker on the EC2 instance with WAL-G backups to S3 (ADR-0004), one schema per module and no cross-schema foreign keys; data access and migrations with Spring Data JPA + Flyway (ADR-0009, accepted).
 - **Hosting** (ADR-0007): one EC2 `t4g.small` (Graviton, 2 GiB, CPU credits `standard`) in `us-east-1` running Docker Compose with Caddy (HTTPS), the `api` container and PostgreSQL on a 20 GiB gp3 volume; one Elastic IP; no ALB, NAT Gateway or Fargate; no high availability for the pilot; secrets in SSM Parameter Store; Terraform (AWS provider) and scripts in `vinilia-infra`. About USD 19-22 per month, about USD 115-130 for 6 months of Free Tier credits.
-- **Amazon S3** private buckets for photos (ADR-0006, Proposed) and database backups (ADR-0004); no CloudFront in the pilot; **email** via Amazon SES `us-east-1` (ADR-0008, Proposed).
-- **Error and crash reporting**: proposed Sentry (ADR-0010); logs and alarms in CloudWatch (agent, 30-day retention), Actuator health, AWS Budgets and a billing alarm.
+- **Amazon S3** private buckets for photos (ADR-0006) and database backups (ADR-0004); no CloudFront in the pilot; **email** via Amazon SES `us-east-1` (ADR-0008).
+- **Error and crash reporting**: Sentry (ADR-0010); logs and alarms in CloudWatch (agent, 30-day retention), Actuator health, AWS Budgets and a billing alarm.
 
 Diagrams: `openspec/technical/diagrams/architecture-context.md`, `data-model.md`, `account-lifecycle.md`, `flow-sign-up-email-confirmation.md`, `flow-sign-in-lockout.md`, `flow-add-record-cover-photo.md`.
 
@@ -40,6 +40,7 @@ Each module can become its own Spring Boot service:
 | `POST /auth/email-changes/confirm` | none | api-accounts |
 | `GET /records`, `POST /records`, `GET/PUT/DELETE /records/{id}` | token + confirmed email | api-collection |
 | `GET /reference/grading-scale` | none | api-collection |
+| `GET /reference/genres` | none | api-collection |
 | `POST /photo-uploads` | token + confirmed email | api-media |
 
 ## Key design choices (beyond the ADRs)
@@ -74,7 +75,7 @@ Each module can become its own Spring Boot service:
 | vinyl-record-data / Required number of discs | api-collection: Required record fields, Create record operation; mobile-app: Record form fields (default 1) |
 | vinyl-record-data / Required grading in the record details | api-collection: Required record fields |
 | vinyl-record-data / Optional release data | api-collection: Optional record fields, Record detail operation |
-| vinyl-record-data / Optional genre and size | api-collection: Optional record fields; mobile-app: Record form fields |
+| vinyl-record-data / Optional genre and size | api-collection: Optional record fields, Genre list reference; mobile-app: Record form fields |
 | vinyl-record-data / Record notes | api-collection: Optional record fields, Create record operation; mobile-app: Record form fields (counter) |
 | vinyl-record-data / Valid release year | api-collection: Create record operation |
 | vinyl-record-data / Cover photo | api-media: all requirements; mobile-app: Cover photo capture and upload |
@@ -96,38 +97,44 @@ Uncovered business requirements: none. The multi-disc rule ("grade the worst dis
 | Multiple photos per record | `media.photos.kind` and per-photo key layout; a future `/records/{id}/photos` resource. |
 | Third-party sign-in | Linked identities table in `accounts`; Sign in with Apple first (App Store rule if other providers are offered). |
 | Grade history | A `collection.grade_changes` table written on update; `version` already tracks changes. |
-| Genre list | `genre` is free text now; a reference table plus migration mapping can be added. |
+| Genre list | Resolved: `genre` is chosen from a fixed list served by `GET /v1/reference/genres`; new genres are added by migration. |
 | Deletion grace period | Account deletion is one command publishing `AccountDeleted`; a scheduled deletion state can delay the event. |
 | Android client | API is client-agnostic and every rule is enforced server side; a native Android app consumes the same OpenAPI contract. |
 | Europe expansion | Same images and Compose/Terraform deployed in an EU AWS region with GDPR compliance; region-specific values are configuration. |
 
 ## Assumptions
+Confirmed by the product owner on 2026-12-10.
 1. Users are mainly in Mexico and Latin America; data is stored in the US (AWS `us-east-1`, ADR-0007). Mexico's LFPDPPP applies (privacy notice disclosing international storage and processors, consent, ARCO rights); it does not require data localization. GDPR applies only after the future EU expansion.
-2. Expected pilot scale: up to 1,000 monthly active users (scale-up trigger), up to 10,000 records per account, peak 10 requests/s.
+2. Pilot scale: fewer than 1,000 users (more than 1,000 monthly active users is a scale-up trigger), up to 1,000 records per account, peak 10 requests/s.
 3. An unconfirmed user can sign in but cannot use the collection.
 4. Token validity periods: email confirmation 24 h, password recovery 1 h, email change 24 h; sessions expire after 90 days without use.
 5. While locked, attempts do not extend the lock; a successful password reset clears the lock.
-6. **Needs business confirmation**: the current password is requested to change the email and to delete the account.
-7. **Needs business confirmation**: maximum text lengths (artist/title/label 200, catalog number 50, country 100, genre 50, display name 80, password 128).
-8. **Needs business confirmation**: two records with an empty catalog number and the same artist and title count as a possible duplicate; matching ignores case, accents, spaces and hyphens in the catalog number.
-9. Country and genre are free text.
+6. The current password is requested to change the email and to delete the account.
+7. Maximum text lengths: artist/title/label 200, catalog number 50, country 100, display name 80, password 128.
+8. Two records with an empty catalog number and the same artist and title count as a possible duplicate; matching ignores case, accents, spaces and hyphens in the catalog number.
+9. Country is free text. Genre is optional and chosen from a fixed list of 15 genres: Blues, Brass & Military, Children's, Classical, Electronic, Folk, World & Country, Funk / Soul, Hip Hop, Jazz, Latin, Non-Music, Pop, Reggae, Rock, Stage & Screen (`GET /v1/reference/genres`).
 10. Sorting ignores case but not leading articles ("The Beatles" sorts under T).
 11. The current year for validation is the year in the earliest time zone (UTC+14).
 12. Writes require connectivity in the first release (no offline editing).
-13. **Needs business confirmation**: UI and email languages (Spanish for Mexico is likely given the target market; the app is localization-ready).
+13. UI and emails are in Spanish (Mexico); the app is localization-ready.
 14. Security events are kept for 1 year (pseudonymous after account deletion); application logs for 30 days.
-15. Photos: one cover per record, max 10 MB upload, JPEG or PNG, at most 16 MP / 4096 px, stored as 256 px and 1024 px JPEG derivatives; originals are not kept (confirmed by the user).
+15. Photos: one cover per record, max 10 MB upload, JPEG or PNG, at most 16 MP / 4096 px, stored as 256 px and 1024 px JPEG derivatives; originals are not kept.
 16. iPhone only (no iPad layout) in the first release.
 
-## Open technical questions
-1. Error and crash reporting (ADR-0010, Proposed; the user is evaluating cost, free options and privacy).
-2. Product domain name for the API, emails and universal links.
-3. Email provider (ADR-0008, Proposed): SES `us-east-1` recommended.
-4. When to upgrade the AWS account from the free plan to the paid plan (ADR-0007 runbook: before inviting pilot users, at the latest by month 5 or at 80% of credits).
-5. Measure latency from Mexico to `us-east-1` (prices are identical in `us-east-2` and `us-west-2`).
-6. Free external uptime monitor (optional; CloudWatch alarms cover instance health).
-7. Gradle or Maven for `vinilia-api` (undecided).
-8. Whether MFA will be needed (would favor revisiting ADR-0005).
+## Technical questions
+Resolved with the accepted ADRs and the product owner on 2026-12-10:
+| # | Question | Resolution |
+|---|----------|------------|
+| 1 | Error and crash reporting | Sentry, US data region, with PII scrubbing; CloudWatch for logs, metrics and alarms (ADR-0010, Accepted). The privacy notice discloses Sentry as a processor. |
+| 3 | Email provider | Amazon SES `us-east-1` with SPF, DKIM and DMARC; fallback while production access is pending (ADR-0008, Accepted). Request production access in week 1. |
+| 4 | When to upgrade the AWS account to the paid plan | Before inviting pilot users, and at the latest by the end of month 5 or at 80% of the credit budget (ADR-0007 account runbook, Accepted). |
+| 5 | Latency from Mexico to `us-east-1` | Region fixed to `us-east-1` (ADR-0007, Accepted; prices identical in `us-east-2` and `us-west-2`). The measurement is a delivery task, not a decision: measure from Mexico City during infrastructure setup and record it. |
+| 6 | Free external uptime monitor | Optional (ADR-0007, Accepted): CloudWatch alarms cover instance health; not required for the pilot. |
+| 7 | Gradle or Maven for `vinilia-api` | Gradle with the Kotlin DSL, chosen by the product owner; recorded in ADR-0011 (Proposed, pending the product owner's acceptance). |
+| 8 | Whether MFA is needed | Not in the first release: ADR-0005 (Accepted) covers password sign-in with lockout only. If MFA becomes a requirement, it needs a business change and a new ADR that supersedes ADR-0005. |
+
+Still open:
+- **2. Product domain name** for the API, emails and universal links: not fixed by any ADR. Blocks only the DNS (Route 53), SES domain verification and universal links work.
 
 ## Risks
 - **In-house authentication**: security-sensitive code owned by the team. Mitigation: Spring Security primitives, ADR-0005 constraints, dedicated tests and an external security review before launch.
