@@ -8,11 +8,22 @@ The `collection` module SHALL own the table `collection.records`, keyed by UUID,
 - **THEN** the database rejects it
 
 ### Requirement: Optional record fields
-A record SHALL accept the optional fields `releaseYear`, `label` (up to 200 characters), `catalogNumber` (up to 50), `country` (up to 100, free text), `genre` (one of the genre codes of the genre list reference; unknown codes are rejected with a validation error), `size` (`IN_12` | `IN_10` | `IN_7`) and `notes` (up to 1,000). Lengths are counted in Unicode code points after NFC normalization; text is trimmed and blank optional text is stored as null.
+A record SHALL accept the optional fields `releaseYear`, `label` (up to 200 characters), `catalogNumber` (up to 50), `country` (up to 100, free text), `genre` (one of the genre codes of the genre list reference; unknown codes are rejected with a validation error), `size` (`IN_12` | `IN_10` | `IN_7`) and `notes` (up to 1,000), plus the purchase and value fields. Lengths are counted in Unicode code points after NFC normalization; text is trimmed and blank optional text is stored as null.
 
 #### Scenario: Blank optional text
 - **WHEN** `label` is sent as three spaces
 - **THEN** it is stored and returned as null
+
+### Requirement: Purchase and value fields
+A record SHALL accept the optional `purchasePrice` and `estimatedValue` (decimal amounts from 0 to 9,999,999.99 with at most 2 decimals), `currency` (ISO 4217 code, default `MXN`, applying to both amounts), `purchaseDate` (ISO date not later than the current date in UTC+14) and `purchasePlace` (up to 200 characters).
+
+#### Scenario: Purchase data
+- **WHEN** a record is created with `purchasePrice` = 450, `estimatedValue` = 900, `purchaseDate` = 2024-03-15, `purchasePlace` = "Tianguis del Chopo" and no currency
+- **THEN** it is stored with `currency` = `MXN` and returned in the record detail
+
+#### Scenario: Invalid purchase data
+- **WHEN** `purchasePrice` is -50 or `purchaseDate` is in the future
+- **THEN** the response is 400 with a validation error on that field and nothing is saved
 
 ### Requirement: Required record fields
 A record SHALL have the required fields `artist` (1-200 characters), `title` (1-200), `format` (`LP` | `EP` | `SINGLE` | `OTHER`), `speed` (`RPM_33` | `RPM_45` | `RPM_78`), `discCount` (integer 1-20, default 1), `discGrade` (`M` | `NM` | `VG_PLUS` | `VG` | `G_PLUS` | `G` | `F` | `P`) and `coverGrade` (the disc values plus `GENERIC_SLEEVE` | `NO_COVER`).
@@ -77,12 +88,12 @@ On create, when `confirmDuplicate` is false, the API SHALL look for possible dup
 - **THEN** no duplicate warning is returned
 
 ### Requirement: List collection operation
-The API SHALL expose `GET /v1/records?cursor=&limit=` returning `items` (id, artist, title, format, disc grade, cover grade and, if present, a cover thumbnail URL), `totalCount` (all records of the account) and `nextCursor`. Items are sorted by artist, then title, using a language-neutral ICU collation that ignores case, then by creation time and id as tie-breakers. Pagination is cursor based (keyset); `limit` defaults to 50 and is at most 100.
+The API SHALL expose `GET /v1/records?cursor=&limit=` returning `items` (id, artist, title, format, disc grade, cover grade and, if present, a cover thumbnail URL), `totalCount` (all records of the account), `matchingCount` and `nextCursor`. By default items are sorted by artist, then title, using a language-neutral ICU collation that ignores case, then by creation time and id as tie-breakers. Pagination is cursor based (keyset); `limit` defaults to 50 and is at most 100.
 
 #### Scenario: Sorted list with total
 - **GIVEN** records by "Queen", "ABBA" and "miles davis"
 - **WHEN** the list is requested
-- **THEN** the items come in the order "ABBA", "miles davis", "Queen" and `totalCount` is 3
+- **THEN** the items come in the order "ABBA", "miles davis", "Queen" and `totalCount` and `matchingCount` are 3
 
 #### Scenario: Pagination
 - **GIVEN** 120 records
@@ -92,6 +103,25 @@ The API SHALL expose `GET /v1/records?cursor=&limit=` returning `items` (id, art
 #### Scenario: Record without photo
 - **WHEN** a record has no cover photo
 - **THEN** its item has `coverPhoto` = null and the app shows the generic image
+
+### Requirement: Collection search
+The list operation SHALL accept an optional `q` (2 to 100 characters) matching records whose artist or title contains it, ignoring case and accents, backed by `unaccent` and a `pg_trgm` GIN index; `matchingCount` counts the records matching the search and filters. Invalid values return 400 with a validation error.
+
+#### Scenario: Search
+- **GIVEN** "Abbey Road" by "The Beatles" and "Kind of Blue" by "Miles Davis"
+- **WHEN** `q=beatles` is requested
+- **THEN** only "Abbey Road" is returned with `matchingCount` = 1 and `totalCount` = 2
+
+### Requirement: Collection filters and sorting
+The list operation SHALL accept the optional filters `genre`, `format`, `discGrade` and `coverGrade` (comma-separated code lists) and `yearFrom` / `yearTo` (inclusive), combined with AND and with `q`, and the sort `sort` (`artist` default, `title`, `releaseYear`, `createdAt`) with `order` (`asc` default, `desc`). Records without a year never match a year filter and sort last; keyset pagination applies to every sort.
+
+#### Scenario: Combined filters
+- **WHEN** `genre=JAZZ&yearFrom=1955&yearTo=1965&discGrade=M,NM,VG_PLUS` is requested
+- **THEN** only jazz records released from 1955 to 1965 with those disc grades are returned
+
+#### Scenario: Sort by date added
+- **WHEN** `sort=createdAt&order=desc` is requested
+- **THEN** the most recently created record comes first
 
 ### Requirement: Record detail operation
 The API SHALL expose `GET /v1/records/{id}` returning every stored field, `createdAt`, `updatedAt`, `version` (also as an `ETag` header) and, if present, the cover photo `thumbUrl`, `displayUrl` and their expiry time.

@@ -51,6 +51,27 @@ The system SHALL show the user the list of records in their collection and the t
 - **WHEN** a record in the list has no cover photo
 - **THEN** a generic image is shown in its place
 
+### Requirement: Searching, filtering and sorting the collection
+The system SHALL allow the user to search their collection by text in the artist or title, to filter it by genre, release year (a single year or a range), format, disc grade and cover grade, and to sort it by artist (default), title, release year or date added, in ascending or descending order. Search and filters can be combined. The list shows how many records match out of the collection's total, and clearing the search and filters shows the whole collection again.
+
+#### Scenario: Search by text
+- **GIVEN** the user has "Abbey Road" by "The Beatles" and "Kind of Blue" by "Miles Davis"
+- **WHEN** they search for "beatles"
+- **THEN** they see only "Abbey Road" and "1 of 2 records"
+
+#### Scenario: Combined filters
+- **GIVEN** the user has jazz and rock records from several decades
+- **WHEN** they filter by genre Jazz, years 1955 to 1965 and disc grade VG+ or better
+- **THEN** they see only the jazz records released in those years whose disc is graded M, NM or VG+
+
+#### Scenario: Sort by date added
+- **WHEN** the user sorts the collection by date added, newest first
+- **THEN** the most recently added record appears first
+
+#### Scenario: No matches
+- **WHEN** a search or filter matches no record
+- **THEN** the user is told that no records match and is offered to clear the search and filters
+
 ### Requirement: Viewing a record's details
 The system SHALL allow the user to open any record in their collection to see all its data, its grading with the meaning of each grade, the date it was added and the date it was last changed.
 

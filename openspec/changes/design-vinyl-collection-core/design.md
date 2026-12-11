@@ -36,9 +36,9 @@ Each module can become its own Spring Boot service:
 | `POST /auth/email-confirmations`, `POST /auth/email-confirmations/resend` | none / token | api-accounts |
 | `POST /auth/sessions`, `POST /auth/sessions/refresh`, `DELETE /auth/sessions/current` | none / refresh / token | api-accounts |
 | `POST /auth/password-resets`, `POST /auth/password-resets/complete` | none | api-accounts |
-| `GET /me`, `PATCH /me`, `PUT /me/password`, `POST /me/email-change`, `DELETE /me` | token | api-accounts |
+| `GET /me`, `PATCH /me`, `PUT /me/password`, `POST /me/email-change`, `DELETE /me`, `POST /me/deletion/cancel` | token | api-accounts |
 | `POST /auth/email-changes/confirm` | none | api-accounts |
-| `GET /records`, `POST /records`, `GET/PUT/DELETE /records/{id}` | token + confirmed email | api-collection |
+| `GET /records` (search, filters, sort), `POST /records`, `GET/PUT/DELETE /records/{id}` | token + confirmed email | api-collection |
 | `GET /reference/grading-scale` | none | api-collection |
 | `GET /reference/genres` | none | api-collection |
 | `POST /photo-uploads` | token + confirmed email | api-media |
@@ -50,7 +50,8 @@ Each module can become its own Spring Boot service:
 - **Duplicate detection is server side** (409 `POSSIBLE_DUPLICATE` + `confirmDuplicate`), so it holds for any future client (Android).
 - **Optimistic concurrency** (`If-Match` / `version`) on record updates.
 - **Photo processing is synchronous on save** (bounded by 10 MB / 16 MP / 4096 px and 2 concurrent images to fit the 2 GB server, target p95 at most 2 s); it can move to asynchronous processing later.
-- **Hard deletion** of records and accounts (business: not recoverable). Account deletion removes credentials immediately and erases records (within 15 minutes) and photos (within 24 h) through events; backups expire after 35 days.
+- **Hard deletion of records** (business: not recoverable). **Account deletion has a 15-day grace period** (business decision): `DELETE /me` schedules it, revokes sessions and blocks the collection; the user can cancel it by signing in; a job then deletes the account and erases records (within 15 minutes) and photos (within 24 h) through events; backups expire 35 days after the final deletion.
+- **Search and filters run in PostgreSQL** (`unaccent` + `pg_trgm` for text, B-tree indexes for filters) with keyset pagination per sort; enough for up to 1,000 records per account.
 
 ## Traceability matrix
 | Business requirement | Technical coverage |
@@ -62,11 +63,12 @@ Each module can become its own Spring Boot service:
 | user-accounts / Sign-out | api-accounts: Session refresh and sign-out; mobile-app: Secure session handling |
 | user-accounts / Password recovery | api-accounts: Password recovery; mobile-app: Deep links |
 | user-accounts / Account details management | api-accounts: Account details management; mobile-app: Account screens behavior, Deep links |
-| user-accounts / Account deletion | api-accounts: Account deletion; api-media: Erasing an account's photos; api-platform: Availability, backup and recovery, Module boundaries ready for service extraction; mobile-app: Account screens behavior |
+| user-accounts / Account deletion | api-accounts: Account deletion, Account in the deletion grace period, Cancel account deletion, Final account deletion; api-media: Erasing an account's photos; api-platform: Availability, backup and recovery, Module boundaries ready for service extraction; mobile-app: Account screens behavior, Account recovery screen |
 | vinyl-collection / Personal, private collection | api-platform: Authenticated requests, Data hosting and privacy compliance; api-collection: Owner-scoped access; api-media: Private photo delivery; mobile-app: Collection list and detail screens (empty state) |
 | vinyl-collection / Adding a record | api-collection: Create record operation; mobile-app: Record form |
 | vinyl-collection / Possible duplicate warning | api-collection: Duplicate matching rule, Possible duplicate detection; mobile-app: Record form |
 | vinyl-collection / Viewing the collection | api-collection: List collection operation; mobile-app: Collection list and detail screens |
+| vinyl-collection / Searching, filtering and sorting the collection | api-collection: Collection search, Collection filters and sorting, List collection operation; mobile-app: Collection search, filter and sort controls |
 | vinyl-collection / Viewing a record's details | api-collection: Record detail operation, Grading scale reference; mobile-app: Collection list and detail screens |
 | vinyl-collection / Editing a record | api-collection: Update record operation; mobile-app: Record form (discard prompt) |
 | vinyl-collection / Removing a record | api-collection: Delete record operation; mobile-app: Record form (removal confirmation) |
@@ -76,6 +78,7 @@ Each module can become its own Spring Boot service:
 | vinyl-record-data / Required grading in the record details | api-collection: Required record fields |
 | vinyl-record-data / Optional release data | api-collection: Optional record fields, Record detail operation |
 | vinyl-record-data / Optional genre and size | api-collection: Optional record fields, Genre list reference; mobile-app: Record form fields |
+| vinyl-record-data / Optional purchase and value data | api-collection: Purchase and value fields; mobile-app: Purchase data fields |
 | vinyl-record-data / Record notes | api-collection: Optional record fields, Create record operation; mobile-app: Record form fields (counter) |
 | vinyl-record-data / Valid release year | api-collection: Create record operation |
 | vinyl-record-data / Cover photo | api-media: all requirements; mobile-app: Cover photo capture and upload |
@@ -88,19 +91,20 @@ Each module can become its own Spring Boot service:
 Uncovered business requirements: none. The multi-disc rule ("grade the worst disc") is a user guideline shown in the grading help; the system stores one disc grade.
 
 
-## Extensibility for open business questions
-| Open question | How the design absorbs it |
-|---------------|---------------------------|
-| Sharing / public collections | Owner scoping is centralized in `collection`; a future `visibility` column and read-only share endpoints can be added without changing existing ones. |
-| Purchase price / value | Additive nullable columns (amount + ISO 4217 currency, MXN by default) and fields in `/v1`. |
-| Search, filters, sorting | PostgreSQL indexes, full-text and trigram search; the list endpoint accepts additional query parameters additively. |
-| Multiple photos per record | `media.photos.kind` and per-photo key layout; a future `/records/{id}/photos` resource. |
-| Third-party sign-in | Linked identities table in `accounts`; Sign in with Apple first (App Store rule if other providers are offered). |
-| Grade history | A `collection.grade_changes` table written on update; `version` already tracks changes. |
-| Genre list | Resolved: `genre` is chosen from a fixed list served by `GET /v1/reference/genres`; new genres are added by migration. |
-| Deletion grace period | Account deletion is one command publishing `AccountDeleted`; a scheduled deletion state can delay the event. |
-| Android client | API is client-agnostic and every rule is enforced server side; a native Android app consumes the same OpenAPI contract. |
-| Europe expansion | Same images and Compose/Terraform deployed in an EU AWS region with GDPR compliance; region-specific values are configuration. |
+## Business questions resolved (2026-12-10)
+| Question | Decision | Design impact |
+|----------|----------|---------------|
+| Sharing / public collections | Private for now | Owner scoping stays centralized in `collection`; a future `visibility` column and read-only share endpoints remain possible. |
+| Purchase price / value | Yes: purchase price, date and place, estimated value | Optional record fields with one ISO 4217 currency per record, MXN by default. |
+| Search, filters, sorting | Yes: text, genre, year, format, grades; sort by artist, title, year, date added | List query parameters; `unaccent` + `pg_trgm` and B-tree indexes. |
+| Multiple photos per record | One cover photo | Unchanged; `media.photos.kind` keeps the door open. |
+| Email confirmation | Mandatory | Unchanged (`EMAIL_NOT_CONFIRMED`). |
+| Third-party sign-in | No | Not built; linked identities remain possible later (ADR-0005). |
+| Grade history | No | Not built; `version` only supports optimistic concurrency. |
+| Genre list | Fixed list of 15 genres | `GET /v1/reference/genres`. |
+| Deletion grace period | 15 days | Scheduled deletion state, cancel operation and a deletion job. |
+| Android client | Later phase | API is client-agnostic; a native Android app consumes the same OpenAPI contract. |
+| Europe expansion | Later | Same images and Compose/Terraform in an EU AWS region with GDPR compliance. |
 
 ## Assumptions
 Confirmed by the product owner on 2026-12-10.

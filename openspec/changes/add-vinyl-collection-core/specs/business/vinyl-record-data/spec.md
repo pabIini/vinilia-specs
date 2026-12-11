@@ -62,6 +62,21 @@ The system SHALL allow the user to optionally choose the music **genre** from a 
 - **WHEN** the user registers a single and enters size 7 inches
 - **THEN** the size is shown in the record's details
 
+### Requirement: Optional purchase and value data
+The system SHALL allow the user to optionally record, for each record, the **purchase price**, the **purchase date**, the **place of purchase** (free text, for example a shop, a fair or a seller) and an **estimated value**. Amounts are entered in one currency per record, Mexican pesos (MXN) by default, and cannot be negative. The purchase date cannot be in the future. This data is private, like the rest of the collection.
+
+#### Scenario: Purchase data filled in
+- **WHEN** the user enters a purchase price of 450 MXN, purchase date 2024-03-15, place "Tianguis del Chopo" and an estimated value of 900 MXN
+- **THEN** that data is shown in the record's details
+
+#### Scenario: Negative price
+- **WHEN** the user enters a purchase price of -50
+- **THEN** the record is not saved and they are told that amounts cannot be negative
+
+#### Scenario: Future purchase date
+- **WHEN** the user enters a purchase date later than today
+- **THEN** the record is not saved and they are told the purchase date cannot be in the future
+
 ### Requirement: Record notes
 The system SHALL allow the user to add free-text **notes** of up to 1,000 characters about each record (for example limited edition, colored vinyl, signed, or remarks about defects).
 

@@ -25,7 +25,7 @@ The API SHALL return errors as RFC 9457 problem details (`application/problem+js
 - **AND** the full error is logged server side with the same request id
 
 ### Requirement: Authenticated requests
-Every API operation except sign-up, sign-in, token refresh, email confirmation, password recovery request and completion, email change confirmation and the grading scale reference SHALL require a valid access token in the `Authorization: Bearer` header (ADR-0005). The account id used for every data access MUST be taken from the verified token, never from the request path, query or body.
+Every API operation except sign-up, sign-in, token refresh, email confirmation, password recovery request and completion, email change confirmation, the grading scale reference and the genre list reference SHALL require a valid access token in the `Authorization: Bearer` header (ADR-0005). The account id used for every data access MUST be taken from the verified token, never from the request path, query or body.
 
 #### Scenario: Missing or expired token
 - **WHEN** a request to `/v1/records` has no token or an expired token
@@ -53,7 +53,7 @@ The API SHALL be reachable only over HTTPS through Caddy (TLS 1.2 or later, HSTS
 - **THEN** the API responds 429 with code `RATE_LIMITED` and a `Retry-After` header
 
 ### Requirement: Security event log
-The API SHALL record security events (sign-up, email confirmed, sign-in success and failure, lockout, password reset requested and completed, password changed, email change requested and confirmed, account deleted) with the account id or a keyed email hash, the source IP and the time, retained for 1 year.
+The API SHALL record security events (sign-up, email confirmed, sign-in success and failure, lockout, password reset requested and completed, password changed, email change requested and confirmed, account deletion scheduled and cancelled, account deleted) with the account id or a keyed email hash, the source IP and the time, retained for 1 year.
 
 #### Scenario: Password change recorded
 - **WHEN** a user changes their password
@@ -95,7 +95,7 @@ The pilot SHALL target 99.0% monthly availability on a single EC2 instance witho
 - **THEN** a CloudWatch alarm alerts the team
 
 #### Scenario: Erased data in backups
-- **GIVEN** an account was deleted
+- **GIVEN** an account was deleted at the end of its grace period
 - **WHEN** 35 days have passed
 - **THEN** no backup containing that account's data remains
 

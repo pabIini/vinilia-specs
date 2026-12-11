@@ -145,14 +145,43 @@ The API SHALL expose `GET /v1/me`, `PATCH /v1/me` (display name), `PUT /v1/me/pa
 - **THEN** the response is 409 `EMAIL_ALREADY_REGISTERED` and the email is unchanged
 
 ### Requirement: Account deletion
-The API SHALL expose `DELETE /v1/me` requiring `currentPassword`. In one transaction it SHALL delete the account, its sessions and tokens and publish an `AccountDeleted` event, then respond 204. Handling the event, `collection` deletes the account's records and `media` its photo rows and objects. Records MUST be deleted within 15 minutes and photo objects within 24 hours; the data is unreachable from the moment the account is deleted.
+The API SHALL expose `DELETE /v1/me` requiring `currentPassword`. In one transaction it SHALL set the `accounts.accounts` columns `deletion_requested_at` to now and `deletion_scheduled_for` to now plus 15 days, revoke every session and pending one-time token of the account, publish an `AccountDeletionScheduled` event (the email with the deletion date and how to recover the account), and respond 202 with `deletionScheduledFor`. The account's data stays intact during the grace period.
 
-#### Scenario: Deletion confirmed
+#### Scenario: Deletion requested
 - **GIVEN** an account with 120 records and 80 photos
-- **WHEN** `DELETE /v1/me` is called with the correct current password
-- **THEN** the response is 204 and signing in with the old credentials returns `INVALID_CREDENTIALS`
-- **AND** the 120 records are deleted within 15 minutes and all 80 photos' objects within 24 hours
+- **WHEN** `DELETE /v1/me` is called with the correct current password on 2026-12-10 at 10:00 UTC
+- **THEN** the response is 202 with `deletionScheduledFor` = 2026-12-25T10:00:00Z, every refresh token of the account is rejected, and the scheduled-deletion email is sent
+- **AND** the 120 records and 80 photos are unchanged
 
 #### Scenario: Wrong password on deletion
 - **WHEN** the current password is wrong
-- **THEN** the response is 403 `CURRENT_PASSWORD_INCORRECT` and nothing is deleted
+- **THEN** the response is 403 `CURRENT_PASSWORD_INCORRECT` and nothing changes
+
+### Requirement: Account in the deletion grace period
+While `deletion_scheduled_for` is in the future, the account SHALL still be able to sign in (and use password recovery); the sign-in response and `GET /v1/me` SHALL include `deletionScheduledFor`. Every collection and media operation, and every account change other than cancelling the deletion and signing out, SHALL respond 403 `ACCOUNT_DELETION_SCHEDULED`. The check reads the account status through the `accounts` module API on each request; the access token claims stay as defined in ADR-0005.
+
+#### Scenario: Collection blocked during the grace period
+- **GIVEN** an account whose deletion is scheduled
+- **WHEN** it signs in and calls `GET /v1/records`
+- **THEN** sign-in succeeds with `deletionScheduledFor` and the records call returns 403 `ACCOUNT_DELETION_SCHEDULED`
+
+### Requirement: Cancel account deletion
+The API SHALL expose `POST /v1/me/deletion/cancel` (authenticated) that, while the grace period has not ended, clears `deletion_requested_at` and `deletion_scheduled_for` in one transaction, records a security event and responds 200 with the account; the account returns to the state it had before the request (confirmed or pending confirmation), with all its records and photos.
+
+#### Scenario: Account recovered
+- **GIVEN** an account with 120 records whose deletion was requested 10 days ago
+- **WHEN** it signs in and calls `POST /v1/me/deletion/cancel`
+- **THEN** the response is 200 without `deletionScheduledFor` and `GET /v1/records` returns `totalCount` = 120
+
+#### Scenario: Nothing to cancel
+- **WHEN** an account without a scheduled deletion calls the operation
+- **THEN** the response is 409 `NO_DELETION_SCHEDULED`
+
+### Requirement: Final account deletion
+A scheduled job SHALL run every 15 minutes and, for each account whose `deletion_scheduled_for` has passed, delete the account, its sessions and tokens and publish an `AccountDeleted` event in one transaction. Handling the event, `collection` deletes the account's records and `media` its photo rows and objects. Records MUST be deleted within 15 minutes and photo objects within 24 hours after the end of the grace period; the data is unreachable from the moment the account is deleted.
+
+#### Scenario: Grace period over
+- **GIVEN** an account with 120 records and 80 photos whose `deletion_scheduled_for` passed and was not cancelled
+- **WHEN** the job runs
+- **THEN** signing in with the old credentials returns `INVALID_CREDENTIALS`
+- **AND** the 120 records are deleted within 15 minutes and all 80 photos' objects within 24 hours

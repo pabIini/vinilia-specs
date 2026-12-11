@@ -100,14 +100,31 @@ The system SHALL allow the user to view and change their display name, email add
 - **AND** the previous email is notified that the change was requested
 
 ### Requirement: Account deletion
-The system SHALL allow the user to delete their account. Deletion requires explicit confirmation and also deletes their whole collection.
+The system SHALL allow the user to delete their account. Deletion requires explicit confirmation and also deletes their whole collection. The deletion takes effect after a **grace period of 15 days**, during which the user can recover the account and the collection exactly as they were.
 
-#### Scenario: Deletion confirmed
+#### Scenario: Deletion requested
 - **GIVEN** a user with 120 records in their collection
-- **WHEN** they request to delete their account and confirm after being warned that they will lose their collection
-- **THEN** their account and their 120 records are deleted
+- **WHEN** they request to delete their account and confirm after being warned that they will lose their collection after 15 days
+- **THEN** they are signed out on every device
+- **AND** they receive an email telling them the date on which the account will be deleted and how to recover it
+
+#### Scenario: Account recovered during the grace period
+- **GIVEN** a user requested to delete their account 10 days ago
+- **WHEN** they sign in with their email and password and choose to recover the account
+- **THEN** the deletion is cancelled and they find their account and their 120 records unchanged
+
+#### Scenario: Collection not usable during the grace period
+- **GIVEN** a user requested to delete their account 3 days ago
+- **WHEN** they sign in
+- **THEN** they are told the account is scheduled for deletion and offered to recover it
+- **AND** they cannot use their collection unless they recover the account
+
+#### Scenario: Grace period over
+- **GIVEN** a user requested to delete their account 15 days ago and did not recover it
+- **WHEN** the grace period ends
+- **THEN** their account and their 120 records are deleted and cannot be recovered
 - **AND** they can no longer sign in with those credentials
 
-#### Scenario: Deletion cancelled
+#### Scenario: Deletion cancelled before confirming
 - **WHEN** the user requests to delete their account but does not confirm
 - **THEN** the account and the collection remain unchanged

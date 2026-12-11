@@ -39,7 +39,7 @@ The app SHALL map account error codes to user messages: `INVALID_CREDENTIALS` to
 - **THEN** the app shows the generic message without indicating which field is wrong
 
 ### Requirement: Account screens behavior
-The app SHALL implement sign-up, sign-in, password recovery, account details (display name, email change, password change) and account deletion using the `accounts` operations, supporting iOS password AutoFill and strong password suggestions. Account deletion requires a confirmation dialog warning that the whole collection will be lost, followed by entering the current password.
+The app SHALL implement sign-up, sign-in, password recovery, account details (display name, email change, password change) and account deletion using the `accounts` operations, supporting iOS password AutoFill and strong password suggestions. Account deletion requires a confirmation dialog warning that the whole collection will be lost after a 15-day grace period, followed by entering the current password; the app then signs out and shows the deletion date.
 
 #### Scenario: Locked account
 - **WHEN** sign-in returns 423 with `retryAfterSeconds` = 600
@@ -48,6 +48,13 @@ The app SHALL implement sign-up, sign-in, password recovery, account details (di
 #### Scenario: Deletion cancelled
 - **WHEN** the user dismisses the deletion confirmation dialog
 - **THEN** no request is sent and the account is unchanged
+
+### Requirement: Account recovery screen
+Signing in to an account in its deletion grace period SHALL show, instead of the collection, a screen with the deletion date and buttons to recover the account (`POST /v1/me/deletion/cancel`) or sign out.
+
+#### Scenario: Account recovery offered
+- **WHEN** sign-in returns `deletionScheduledFor`
+- **THEN** the app shows the recovery screen, and recovering opens the collection unchanged
 
 ### Requirement: Deep links
 The app SHALL handle universal links on the Vinilia domain (declared in the `apple-app-site-association` file and the Associated Domains entitlement) for `/confirm-email`, `/reset-password` and `/confirm-email-change`, extracting the token and calling the corresponding operation; if the app is not installed, the link opens a minimal web page that performs the same action.
@@ -71,12 +78,26 @@ The app SHALL show the collection as a lazily loaded SwiftUI list fetched page b
 - **WHEN** a record's photo URL changes because a signed URL was renewed but the `photoId` is the same
 - **THEN** the cached image is reused without downloading it again
 
+### Requirement: Collection search, filter and sort controls
+The collection screen SHALL offer a search field (artist or title), a filter sheet (genre, year range, format, disc grade, cover grade) and a sort menu (artist, title, release year, date added; ascending or descending), sent as list query parameters, and show "N of M records" while a search or filter is active.
+
+#### Scenario: No matches
+- **WHEN** a search or filter returns `matchingCount` = 0
+- **THEN** the app shows that no records match and a button to clear the search and filters
+
 ### Requirement: Record form fields
 The record form SHALL offer the required artist, title, format (LP, EP, Single, Other), speed (33⅓, 45, 78 RPM), disc count (1-20, default 1), disc grade (eight levels) and cover grade (eight levels plus Generic sleeve and No cover), and the optional year, label, catalog number, country, genre (picker over the genre list reference, with no selection allowed), size (12, 10, 7 inches) and notes with a live 1,000-character counter.
 
 #### Scenario: New record defaults
 - **WHEN** the user opens the form to add a record
 - **THEN** the disc count is 1 and the disc grade picker does not offer Generic sleeve or No cover
+
+### Requirement: Purchase data fields
+The record form SHALL include an optional purchase section with purchase price, estimated value, currency (MXN by default), purchase date (not in the future) and place of purchase, validated like the API.
+
+#### Scenario: Future purchase date
+- **WHEN** the user picks a purchase date after today
+- **THEN** the form shows an error on the date and does not send the record
 
 ### Requirement: Record form
 The app SHALL use one form for adding and editing records. Grade pickers open the grading help with every level's description and the conservative-grading recommendation. Client-side validation mirrors the API rules; server validation errors are shown next to their fields without losing entered values; leaving with unsaved changes asks whether to discard them.
