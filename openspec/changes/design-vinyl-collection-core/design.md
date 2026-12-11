@@ -122,19 +122,17 @@ Confirmed by the product owner on 2026-12-10.
 16. iPhone only (no iPad layout) in the first release.
 
 ## Technical questions
-Resolved with the accepted ADRs and the product owner on 2026-12-10:
+Resolved with the accepted ADRs and the product owner on 2026-12-10 (all questions are resolved):
 | # | Question | Resolution |
 |---|----------|------------|
 | 1 | Error and crash reporting | Sentry, US data region, with PII scrubbing; CloudWatch for logs, metrics and alarms (ADR-0010, Accepted). The privacy notice discloses Sentry as a processor. |
+| 2 | Product domain name for the API, emails and universal links | Not fixed by any ADR: the domain is chosen and registered as part of a development story (infrastructure / DNS), before the work that depends on it: Route 53 hosted zone, SES domain verification (SPF, DKIM, DMARC) and universal links. |
 | 3 | Email provider | Amazon SES `us-east-1` with SPF, DKIM and DMARC; fallback while production access is pending (ADR-0008, Accepted). Request production access in week 1. |
 | 4 | When to upgrade the AWS account to the paid plan | Before inviting pilot users, and at the latest by the end of month 5 or at 80% of the credit budget (ADR-0007 account runbook, Accepted). |
 | 5 | Latency from Mexico to `us-east-1` | Region fixed to `us-east-1` (ADR-0007, Accepted; prices identical in `us-east-2` and `us-west-2`). The measurement is a delivery task, not a decision: measure from Mexico City during infrastructure setup and record it. |
 | 6 | Free external uptime monitor | Optional (ADR-0007, Accepted): CloudWatch alarms cover instance health; not required for the pilot. |
 | 7 | Gradle or Maven for `vinilia-api` | Gradle with the Kotlin DSL, chosen by the product owner; recorded in ADR-0011 (Proposed, pending the product owner's acceptance). |
 | 8 | Whether MFA is needed | Not in the first release: ADR-0005 (Accepted) covers password sign-in with lockout only. If MFA becomes a requirement, it needs a business change and a new ADR that supersedes ADR-0005. |
-
-Still open:
-- **2. Product domain name** for the API, emails and universal links: not fixed by any ADR. Blocks only the DNS (Route 53), SES domain verification and universal links work.
 
 ## Risks
 - **In-house authentication**: security-sensitive code owned by the team. Mitigation: Spring Security primitives, ADR-0005 constraints, dedicated tests and an external security review before launch.
