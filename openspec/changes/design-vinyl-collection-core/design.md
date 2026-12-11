@@ -3,7 +3,7 @@
 ## Context
 Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change is still under review (PR #1); this design follows its current text.
 
-Technical specs approved by the product owner on 2026-12-10. ADR-0001 to ADR-0010 are Accepted; ADR-0011 (build tool) is Proposed. Preferences from the product owner reflected in them: native iOS first with a minimum of iOS 26 (ADR-0001), one Spring Boot service with splittable modules (ADR-0002), Java + Spring Boot (ADR-0003), Spring Data JPA + Flyway (ADR-0009), no original photos kept (ADR-0006), and low-cost US hosting on AWS Free Tier credits (ADR-0007) with self-managed PostgreSQL (ADR-0004).
+Technical specs approved by the product owner on 2026-12-10. ADR-0001 to ADR-0011 are Accepted. Preferences from the product owner reflected in them: native iOS first with a minimum of iOS 26 (ADR-0001), one Spring Boot service with splittable modules (ADR-0002), Java + Spring Boot (ADR-0003), Spring Data JPA + Flyway (ADR-0009), no original photos kept (ADR-0006), and low-cost US hosting on AWS Free Tier credits (ADR-0007) with self-managed PostgreSQL (ADR-0004).
 
 ## Architecture overview
 - **`vinilia-ios`**: native iPhone app in Swift + SwiftUI (ADR-0001), minimum iOS 26 (confirmed). Android is deferred to a later phase (future `vinilia-android`).
@@ -131,7 +131,7 @@ Resolved with the accepted ADRs and the product owner on 2026-12-10 (all questio
 | 4 | When to upgrade the AWS account to the paid plan | Before inviting pilot users, and at the latest by the end of month 5 or at 80% of the credit budget (ADR-0007 account runbook, Accepted). |
 | 5 | Latency from Mexico to `us-east-1` | Region fixed to `us-east-1` (ADR-0007, Accepted; prices identical in `us-east-2` and `us-west-2`). The measurement is a delivery task, not a decision: measure from Mexico City during infrastructure setup and record it. |
 | 6 | Free external uptime monitor | Optional (ADR-0007, Accepted): CloudWatch alarms cover instance health; not required for the pilot. |
-| 7 | Gradle or Maven for `vinilia-api` | Gradle with the Kotlin DSL, chosen by the product owner; recorded in ADR-0011 (Proposed, pending the product owner's acceptance). |
+| 7 | Gradle or Maven for `vinilia-api` | Gradle with the Kotlin DSL, chosen by the product owner; recorded in ADR-0011 (Accepted). |
 | 8 | Whether MFA is needed | Not in the first release: ADR-0005 (Accepted) covers password sign-in with lockout only. If MFA becomes a requirement, it needs a business change and a new ADR that supersedes ADR-0005. |
 
 ## Risks

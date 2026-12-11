@@ -5,7 +5,7 @@
 - [x] 1.2 Review the technical specs (`mobile-app`, `api-platform`, `api-accounts`, `api-collection`, `api-media`)
 - [x] 1.3 Confirm the assumptions listed in `design.md` (with business where marked)
 - [x] 1.4 Resolve the open technical questions in `design.md` (the product domain name is obtained in a development story)
-- [ ] 1.5 Accept or reject ADR-0011 (backend build tool)
+- [x] 1.5 Accept or reject ADR-0011 (backend build tool)
 
 ## 2. Validation
 - [ ] 2.1 Validate the change with `npx openspec validate --all --strict`
