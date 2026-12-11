@@ -13,4 +13,4 @@
 
 ## 3. Closing
 - [x] 3.1 Get explicit user approval (approved by the product owner, 2026-12-10)
-- [ ] 3.2 Archive the change and complete the purpose section of each new capability
+- [x] 3.2 Archive the change and complete the purpose section of each new capability

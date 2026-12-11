@@ -13,5 +13,5 @@
 
 ## 3. Closing
 - [x] 3.1 Mark the ADRs the user confirms as `Accepted`
-- [ ] 3.2 Archive `add-vinyl-collection-core` first, then this change, and complete the purpose section of each new technical spec
+- [x] 3.2 Archive `add-vinyl-collection-core` first, then this change, and complete the purpose section of each new technical spec
 - [ ] 3.3 Create the development tickets in the GitHub Project (`manage-tickets`), including choosing and registering the product domain, the latency measurement from Mexico and the AWS account runbook (onboarding credits, SES production access, upgrade to the paid plan before the free plan ends)
