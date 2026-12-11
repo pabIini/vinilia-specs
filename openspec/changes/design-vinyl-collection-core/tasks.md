@@ -8,7 +8,7 @@
 - [x] 1.5 Accept or reject ADR-0011 (backend build tool)
 
 ## 2. Validation
-- [ ] 2.1 Validate the change with `npx openspec validate --all --strict`
+- [x] 2.1 Validate the change with `npx openspec validate --all --strict`
 - [ ] 2.2 Re-check traceability once the business change `add-vinyl-collection-core` is approved
 
 ## 3. Closing
