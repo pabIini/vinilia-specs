@@ -14,7 +14,7 @@ The business change `add-vinyl-collection-core` defines Vinilia's first release:
 - Services registered in `openspec/technical/services.md`.
 
 ## Dependencies
-- Depends on the business change `add-vinyl-collection-core`, still under review. This change must be archived **after** it, and revised if the business review changes any requirement.
+- Depends on the business change `add-vinyl-collection-core`, approved by the product owner on 2026-12-10. This change must be archived **after** it, and revised if the business review changes any requirement.
 
 ## Traceability
 Every business requirement of `add-vinyl-collection-core` is covered; the full matrix is in `design.md`. Uncovered business requirements: **none**.

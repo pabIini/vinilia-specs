@@ -9,7 +9,7 @@
 
 ## 2. Validation
 - [x] 2.1 Validate the change with `npx openspec validate --all --strict`
-- [ ] 2.2 Re-check traceability once the business change `add-vinyl-collection-core` is approved
+- [x] 2.2 Re-check traceability once the business change `add-vinyl-collection-core` is approved (all business requirements covered)
 
 ## 3. Closing
 - [x] 3.1 Mark the ADRs the user confirms as `Accepted`

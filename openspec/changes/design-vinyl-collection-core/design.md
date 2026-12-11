@@ -1,7 +1,7 @@
 # Design: Vinilia core
 
 ## Context
-Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change is still under review (PR #1); this design follows its current text.
+Business source of truth: `openspec/changes/add-vinyl-collection-core/specs/business/` (`user-accounts`, `vinyl-collection`, `vinyl-record-data`, `condition-grading`) and `openspec/business/overview.md`. The business change was approved by the product owner on 2026-12-10.
 
 Technical specs approved by the product owner on 2026-12-10. ADR-0001 to ADR-0011 are Accepted. Preferences from the product owner reflected in them: native iOS first with a minimum of iOS 26 (ADR-0001), one Spring Boot service with splittable modules (ADR-0002), Java + Spring Boot (ADR-0003), Spring Data JPA + Flyway (ADR-0009), no original photos kept (ADR-0006), and low-cost US hosting on AWS Free Tier credits (ADR-0007) with self-managed PostgreSQL (ADR-0004).
 
@@ -65,7 +65,7 @@ Each module can become its own Spring Boot service:
 | user-accounts / Account details management | api-accounts: Account details management; mobile-app: Account screens behavior, Deep links |
 | user-accounts / Account deletion | api-accounts: Account deletion, Account in the deletion grace period, Cancel account deletion, Final account deletion; api-media: Erasing an account's photos; api-platform: Availability, backup and recovery, Module boundaries ready for service extraction; mobile-app: Account screens behavior, Account recovery screen |
 | vinyl-collection / Personal, private collection | api-platform: Authenticated requests, Data hosting and privacy compliance; api-collection: Owner-scoped access; api-media: Private photo delivery; mobile-app: Collection list and detail screens (empty state) |
-| vinyl-collection / Adding a record | api-collection: Create record operation; mobile-app: Record form |
+| vinyl-collection / Adding a record to the collection | api-collection: Create record operation; mobile-app: Record form |
 | vinyl-collection / Possible duplicate warning | api-collection: Duplicate matching rule, Possible duplicate detection; mobile-app: Record form |
 | vinyl-collection / Viewing the collection | api-collection: List collection operation; mobile-app: Collection list and detail screens |
 | vinyl-collection / Searching, filtering and sorting the collection | api-collection: Collection search, Collection filters and sorting, List collection operation; mobile-app: Collection search, filter and sort controls |
@@ -148,7 +148,6 @@ Resolved with the accepted ADRs and the product owner on 2026-12-10 (all questio
 - **Self-managed PostgreSQL**: the team owns upgrades, disk and backups. Mitigation: backup heartbeat alerts, disk alerts at 80%, quarterly restore drills.
 - **Tight memory (2 GB)**: JVM, PostgreSQL and image processing share the host. Mitigation: heap cap, small pools, image limits, swap; resize to 4 GB if needed.
 - **Data stored outside Mexico**: requires accurate LFPDPPP privacy notice disclosures.
-- **Business change still under review**: changes to the business specs may require revising this design.
 - **Email deliverability**: SES production access must be requested early; SPF/DKIM/DMARC.
 - **Account enumeration at sign-up**: required by the business spec; mitigated by rate limiting.
 - **No Android app**: Android users are not served until a later phase.
