@@ -1,7 +1,7 @@
 # Architecture and context
 
 **Purpose**: which components make up Vinilia's pilot and how they interact.
-**Related**: `openspec/changes/design-vinyl-collection-core/design.md`; ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0010, ADR-0007, ADR-0004.
+**Related**: `openspec/changes/archive/2026-12-10-design-vinyl-collection-core/design.md`; ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0010, ADR-0007, ADR-0004.
 
 ```mermaid
 flowchart LR

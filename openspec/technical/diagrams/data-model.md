@@ -19,6 +19,8 @@ erDiagram
         string password_hash
         timestamp email_confirmed_at
         string pending_email
+        timestamp deletion_requested_at
+        timestamp deletion_scheduled_for
     }
     SESSIONS {
         uuid id PK
@@ -58,6 +60,11 @@ erDiagram
         string genre
         string size
         string notes
+        decimal purchase_price
+        decimal estimated_value
+        string currency
+        date purchase_date
+        string purchase_place
         int version
         timestamp created_at
         timestamp updated_at
